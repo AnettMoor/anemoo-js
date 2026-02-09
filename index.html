@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Task Manager (Pure JS)</title>
+    <link rel="stylesheet" href="./style.css" />
+  </head>
+  <body>
+    <header class="container">
+      <h1>Task Manager</h1>
+      <p class="muted">Pure JavaScript • localStorage • CRUD • filter/search</p>
+    </header>
+
+    <main class="container">
+      <section class="card" aria-labelledby="create-title">
+        <h2 id="create-title">Create / Update Task</h2>
+
+        <div id="message" class="message" role="status" aria-live="polite" hidden></div>
+
+        <form id="taskForm" class="grid" autocomplete="off">
+          <input type="hidden" id="taskId" />
+
+          <label>
+            Title <span class="req">*</span>
+            <input id="title" name="title" type="text" placeholder="e.g. Pay rent" required />
+          </label>
+
+          <label>
+            Description
+            <textarea id="description" name="description" rows="3" placeholder="Optional details..."></textarea>
+          </label>
+
+          <div class="row">
+            <label>
+              Status <span class="req">*</span>
+              <select id="status" name="status" required>
+                <option value="">Select…</option>
+                <option value="todo">todo</option>
+                <option value="in-progress">in-progress</option>
+                <option value="done">done</option>
+              </select>
+            </label>
+
+            <label>
+              Priority <span class="req">*</span>
+              <select id="priority" name="priority" required>
+                <option value="">Select…</option>
+                <option value="low">low</option>
+                <option value="medium">medium</option>
+                <option value="high">high</option>
+              </select>
+            </label>
+          </div>
+
+          <div class="row">
+            <label>
+              Due date
+              <div class="datePicker" id="dueDatePicker">
+                <input
+                  id="dueDate"
+                  name="dueDate"
+                  type="text"
+                  inputmode="numeric"
+                  placeholder="YYYY-MM-DD"
+                  aria-describedby="dueDateHelp"
+                />
+                <button
+                  id="dueDateBtn"
+                  type="button"
+                  class="secondary"
+                  aria-label="Open calendar"
+                  title="Open calendar"
+                >
+                  📅
+                </button>
+
+                <div
+                  id="calendarPopover"
+                  class="calendarPopover"
+                  role="dialog"
+                  aria-label="Choose due date"
+                  aria-modal="false"
+                  hidden
+                >
+                  <div class="calendarHeader">
+                    <button id="calPrev" type="button" class="secondary" aria-label="Previous month">‹</button>
+                    <div class="calendarTitle" id="calTitle">Month YYYY</div>
+                    <button id="calNext" type="button" class="secondary" aria-label="Next month">›</button>
+                  </div>
+                  <div class="calendarGrid" id="calGrid" aria-label="Calendar"></div>
+                  <div class="calendarFooter">
+                    <button id="calToday" type="button" class="secondary">Today</button>
+                    <button id="calClear" type="button" class="secondary">Clear</button>
+                  </div>
+                </div>
+              </div>
+              <small id="dueDateHelp" class="muted">Pick a date from the calendar or type YYYY-MM-DD.</small>
+            </label>
+
+            <label>
+              Tags (comma-separated)
+              <input id="tags" name="tags" type="text" placeholder="work, personal" />
+            </label>
+          </div>
+
+          <div class="actions">
+            <button id="saveBtn" type="submit">Add task</button>
+            <button id="resetBtn" type="button" class="secondary">Reset</button>
+          </div>
+        </form>
+      </section>
+
+      <section class="card" aria-labelledby="list-title">
+        <div class="listHeader">
+          <h2 id="list-title">Tasks</h2>
+          <div class="pill" id="countPill" aria-label="Task count">0</div>
+        </div>
+
+        <div class="toolbar" role="region" aria-label="Task controls">
+          <label class="inline">
+            Search
+            <input id="search" type="search" placeholder="title/description/tags" />
+          </label>
+
+          <label class="inline">
+            Filter status
+            <select id="filterStatus">
+              <option value="">All</option>
+              <option value="todo">todo</option>
+              <option value="in-progress">in-progress</option>
+              <option value="done">done</option>
+            </select>
+          </label>
+
+          <label class="inline">
+            Filter priority
+            <select id="filterPriority">
+              <option value="">All</option>
+              <option value="low">low</option>
+              <option value="medium">medium</option>
+              <option value="high">high</option>
+            </select>
+          </label>
+
+          <button id="clearFiltersBtn" type="button" class="secondary">Clear</button>
+        </div>
+
+        <div id="taskList" class="taskList" aria-live="polite"></div>
+      </section>
+
+      <footer class="container footer">
+        <small class="muted">Data is stored in your browser via localStorage.</small>
+      </footer>
+    </main>
+
+    <script type="module" src="./js/main.js"></script>
+  </body>
+</html>
