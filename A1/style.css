@@ -201,20 +201,30 @@ button.secondary {
 .task {
   border: 1px solid var(--border);
   border-radius: 12px;
-  padding: 0px;
+  /* Padding was 0, so content could sit on top of the border.
+     Give the card an inner gutter so text/buttons never cover borders. */
+  padding: 12px;
   background: rgba(255, 255, 255, 0.04);
+  overflow: hidden; /* keep inner content from visually bleeding over rounded corners */
 }
 
 .taskTop {
   display: flex;
   justify-content: space-between;
-  gap: 10px;
+  gap: 12px;
   align-items: flex-start;
+}
+
+/* Allow long titles to wrap instead of pushing actions into/over the border */
+.taskTop > :first-child {
+  min-width: 0;
 }
 
 .taskTitle {
   font-weight: 650;
   margin: 0;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
 }
 
 .badges {
@@ -255,11 +265,16 @@ button.secondary {
 .taskActions {
   display: flex;
   gap: 8px;
-  margin-top: 10px;
+  /* Keep actions aligned to the top-right without needing extra top margin
+     that can collide with the card border on tight layouts. */
+  margin-top: 0;
+  flex: 0 0 auto;
 }
 
 .taskActions button {
   padding: 8px 10px;
+  line-height: 1;
+  white-space: nowrap;
 }
 
 .listHeader {
