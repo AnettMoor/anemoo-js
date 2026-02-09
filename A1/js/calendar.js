@@ -13,11 +13,11 @@ function isNonEmptyString(value) {
 }
 
 /** @param {Date} d */
-function formatDateYYYYMMDD(d) {
-  const y = d.getFullYear();
-  const m = String(d.getMonth() + 1).padStart(2, '0');
+function formatDateDDMMYYYY(d) {
   const day = String(d.getDate()).padStart(2, '0');
-  return `${y}-${m}-${day}`;
+  const m = String(d.getMonth() + 1).padStart(2, '0');
+  const y = d.getFullYear();
+  return `${day}-${m}-${y}`;
 }
 
 function startOfMonth(d) {
@@ -42,13 +42,13 @@ function monthTitle(d) {
   return d.toLocaleString(undefined, { month: 'long', year: 'numeric' });
 }
 
-function parseYYYYMMDD(s) {
+function parseDDMMYYYY(s) {
   if (!isNonEmptyString(s)) return null;
-  const m = /^\s*(\d{4})-(\d{2})-(\d{2})\s*$/.exec(s);
+  const m = /^\s*(\d{2})-(\d{2})-(\d{4})\s*$/.exec(s);
   if (!m) return null;
-  const y = Number(m[1]);
+  const d = Number(m[1]);
   const mo = Number(m[2]);
-  const d = Number(m[3]);
+  const y = Number(m[3]);
   if (!Number.isFinite(y) || !Number.isFinite(mo) || !Number.isFinite(d)) return null;
   const dt = new Date(y, mo - 1, d);
   if (dt.getFullYear() !== y || dt.getMonth() !== mo - 1 || dt.getDate() !== d) return null;
@@ -61,10 +61,10 @@ function parseYYYYMMDD(s) {
  */
 function getSelectedDateFromInput(dueDateInput) {
   const raw = (dueDateInput.value || '').trim();
-  const ymd = parseYYYYMMDD(raw);
-  if (ymd) return ymd;
+  const dmy = parseDDMMYYYY(raw);
+  if (dmy) return dmy;
 
-  // If user typed full ISO, try parse and use local date portion
+  // Back-compat: if user typed ISO, try parse and use local date portion
   const ms = Date.parse(raw);
   if (!Number.isNaN(ms)) {
     const d = new Date(ms);
@@ -115,9 +115,9 @@ export function renderCalendar({ calTitle, calGrid, viewDate, selectedDate }) {
     if (isToday) cls.push('isToday');
     if (isSelected) cls.push('isSelected');
 
-    const ymd = formatDateYYYYMMDD(d);
+    const dmy = formatDateDDMMYYYY(d);
     cells.push(
-      `<div class="${cls.join(' ')}" role="button" tabindex="0" data-date="${ymd}" aria-label="${ymd}">${d.getDate()}</div>`,
+      `<div class="${cls.join(' ')}" role="button" tabindex="0" data-date="${dmy}" aria-label="${dmy}">${d.getDate()}</div>`,
     );
   }
 
@@ -143,6 +143,30 @@ export function renderCalendar({ calTitle, calGrid, viewDate, selectedDate }) {
 export function initCalendar(dom) {
   let viewDate = new Date();
 
+  /**
+   * Hide the popover in a way that survives CSS overrides and different show/hide strategies.
+   * (Some environments may toggle via classes/aria instead of relying solely on [hidden].)
+   */
+  function forceHidePopover() {
+    // Hide the configured popover
+    dom.calendarPopover.hidden = true;
+    dom.calendarPopover.classList.remove('open', 'active', 'show', 'isOpen', 'is-open');
+    dom.calendarPopover.setAttribute('aria-hidden', 'true');
+
+    // Keep trigger state in sync for accessibility and any CSS selectors
+    dom.dueDateBtn.setAttribute('aria-expanded', 'false');
+
+    // Defensive: if there are multiple popovers in DOM (duplicate IDs in templates), hide all.
+    // This prevents “wrong element hidden” bugs.
+    const all = document.querySelectorAll('#calendarPopover, .calendarPopover');
+    for (const el of all) {
+      if (!(el instanceof HTMLElement)) continue;
+      el.hidden = true;
+      el.classList.remove('open', 'active', 'show', 'isOpen', 'is-open');
+      el.setAttribute('aria-hidden', 'true');
+    }
+  }
+
   function syncViewToInput() {
     const selected = getSelectedDateFromInput(dom.dueDateInput);
     if (selected) viewDate = new Date(selected.getFullYear(), selected.getMonth(), 1);
@@ -154,12 +178,16 @@ export function initCalendar(dom) {
 
   function open() {
     dom.calendarPopover.hidden = false;
+    dom.calendarPopover.classList.add('open');
+    dom.calendarPopover.setAttribute('aria-hidden', 'false');
+    dom.dueDateBtn.setAttribute('aria-expanded', 'true');
+
     const selected = getSelectedDateFromInput(dom.dueDateInput);
     renderCalendar({ calTitle: dom.calTitle, calGrid: dom.calGrid, viewDate, selectedDate: selected });
   }
 
   function close() {
-    dom.calendarPopover.hidden = true;
+    forceHidePopover();
   }
 
   function toggle() {
@@ -170,7 +198,10 @@ export function initCalendar(dom) {
   function setDueDate(ymd) {
     dom.dueDateInput.value = ymd;
     dom.onChange?.(ymd);
+
+    // Close immediately and also on next frame to beat any focus/input handlers that might re-open.
     close();
+    requestAnimationFrame(() => close());
   }
 
   function onGridClick(e) {
@@ -242,7 +273,7 @@ export function initCalendar(dom) {
 
   dom.calToday.addEventListener('click', () => {
     const now = new Date();
-    setDueDate(formatDateYYYYMMDD(now));
+    setDueDate(formatDateDDMMYYYY(now));
   });
 
   dom.calClear.addEventListener('click', () => {

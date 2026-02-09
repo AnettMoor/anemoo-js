@@ -21,7 +21,7 @@ export function createId() {
 }
 
 /**
- * Accepts ISO date string (e.g. 2026-02-09 or 2026-02-09T12:00:00Z).
+ * Accepts date string in dd-mm-yyyy.
  * Returns normalized string (trimmed) or null.
  * @param {unknown} value
  */
@@ -31,14 +31,16 @@ function normalizeDueDate(value) {
   const s = value.trim();
   if (!s) return null;
 
-  // Basic ISO-ish check + Date parse check.
-  // We allow YYYY-MM-DD or full ISO with time.
-  const isoLike =
-    /^\d{4}-\d{2}-\d{2}(?:[T\s]\d{2}:\d{2}(?::\d{2}(?:\.\d{1,3})?)?(?:Z|[+-]\d{2}:\d{2})?)?$/;
-  if (!isoLike.test(s)) throw new Error('Due date must be a valid ISO date string (e.g. 2026-02-09).');
+  const m = /^(\d{2})-(\d{2})-(\d{4})$/.exec(s);
+  if (!m) throw new Error('Due date must be in format dd-mm-yyyy (e.g. 09-02-2026).');
 
-  const ms = Date.parse(s);
-  if (Number.isNaN(ms)) throw new Error('Due date is not a valid date.');
+  const day = Number(m[1]);
+  const month = Number(m[2]);
+  const year = Number(m[3]);
+  const dt = new Date(year, month - 1, day);
+  if (dt.getFullYear() !== year || dt.getMonth() !== month - 1 || dt.getDate() !== day) {
+    throw new Error('Due date is not a valid date.');
+  }
 
   return s;
 }
