@@ -5,8 +5,11 @@
 
 'use strict';
 
+// import storage layer crud
 import { addTask, deleteTask, getTasks, saveTasks, updateTask } from './storage.js';
-import { normalizeTask, sanitizeLoadedTasks, validateTask } from './validation.js';
+// import task normalization, clean filters with tasks loaded from storage, validation
+import { normalizeTask, sanitizeLoadedTasks, validateTask} from './validation.js';
+// import ui helpers
 import {
   clearMessage,
   fillTaskForm,
@@ -17,6 +20,7 @@ import {
   resetTaskForm,
 } from './ui.js';
 
+// task shape
 /** @typedef {{id:string,title:string,description:string,status:string,priority:string,dueDate:string|null,tags:string[]}} Task */
 
 /** @param {unknown} value */
@@ -24,6 +28,7 @@ function isNonEmptyString(value) {
   return typeof value === 'string' && value.trim().length > 0;
 }
 
+// DATE QUERY NORMALIZATION
 /**
  * Try to parse a date-like query and normalize it to DD-MM-YYYY.
  * Accepts:
@@ -37,11 +42,12 @@ function isNonEmptyString(value) {
  * @param {string} q
  * @returns {string|null}
  */
+// trim input, if empty, return null
 function normalizeDateQuery(q) {
-  const s = (q || '').trim();
+  const s = (q || '').trim(); // if not string or empty
   if (!s) return null;
 
-  // YYYY-MM-DD
+  // YYYY-MM-DD convert to DD-MM-YYY
   const iso = s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/);
   if (iso) {
     const yyyy = iso[1];
@@ -50,7 +56,7 @@ function normalizeDateQuery(q) {
     return `${dd}-${mm}-${yyyy}`;
   }
 
-  // DD[-./]MM[-./]YYYY
+  // DD[-./]MM[-./]YYYY convert to expected
   const dmy = s.match(/^(\d{1,2})[\-./](\d{1,2})[\-./](\d{4})$/);
   if (dmy) {
     const dd = dmy[1].padStart(2, '0');
@@ -59,7 +65,7 @@ function normalizeDateQuery(q) {
     return `${dd}-${mm}-${yyyy}`;
   }
 
-  // DDMMYYYY
+  // DDMMYYYY convert to expected
   const compact = s.match(/^(\d{2})(\d{2})(\d{4})$/);
   if (compact) {
     const dd = compact[1];
@@ -84,6 +90,7 @@ function taskMatchesQuery(task, q) {
     return (task.dueDate || '') === normalizedDate;
   }
 
+  // filter tasks, exclude unless matches = make one string and look for match
   const hay = `${task.title}\n${task.description}\n${task.dueDate || ''}\n${task.tags.join(' ')}`.toLowerCase();
   return hay.includes(q);
 }
@@ -92,11 +99,13 @@ function taskMatchesQuery(task, q) {
  * @param {ReturnType<typeof getDom>} dom
  * @param {Task[]} tasks
  */
+// read inputs from filter/searchfileds
 function applyViewFilters(dom, tasks) {
   const q = (dom.search?.value || '').trim().toLowerCase();
   const fs = (dom.filterStatus?.value || '').trim();
   const fp = (dom.filterPriority?.value || '').trim();
 
+  // filter inputs
   return tasks.filter((t) => {
     if (fs && t.status !== fs) return false;
     if (fp && t.priority !== fp) return false;
@@ -112,15 +121,15 @@ export function createTaskManager(deps) {
   let allTasks = [];
 
   function render() {
-    const visible = applyViewFilters(dom, allTasks);
-    renderTaskList(dom, visible);
+    const visible = applyViewFilters(dom, allTasks); // compute visible tasks
+    renderTaskList(dom, visible); // update the ui
   }
 
   async function load() {
-    clearMessage(dom);
+    clearMessage(dom); // clears prior messages
     try {
       const raw = await getTasks();
-      const sanitized = sanitizeLoadedTasks(raw);
+      const sanitized = sanitizeLoadedTasks(raw); // drop/repair malformed entries
 
       // If storage had malformed tasks, rewrite with sanitized list.
       if (Array.isArray(raw) && sanitized.length !== raw.length) {
@@ -137,7 +146,7 @@ export function createTaskManager(deps) {
   }
 
   async function onSubmit(e) {
-    e.preventDefault();
+    e.preventDefault(); // dont reload + redirect, in my case its a single page application
     clearMessage(dom);
 
     try {
@@ -162,12 +171,15 @@ export function createTaskManager(deps) {
   }
 
   async function onListClick(e) {
+    //  Gets the click target; if missing, stop.
     const target = /** @type {HTMLElement|null} */ (e.target);
     if (!target) return;
 
+    // find nearest button to clicked spot
     const btn = target.closest('button[data-action]');
     if (!btn) return;
 
+    //Finds the nearest .task card and reads its data-id; if missing, stop
     const action = btn.getAttribute('data-action');
     const card = btn.closest('.task');
     const id = card?.getAttribute('data-id');
@@ -177,18 +189,20 @@ export function createTaskManager(deps) {
 
     if (action === 'edit') {
       const task = allTasks.find((t) => t.id === id);
+      // if not found error
       if (!task) {
-        renderMessage('error', 'Task not found.', dom);
+        renderMessage('error', 'Task not found.', dom); 
         return;
       }
+      //otherwise fill the form with task data
       fillTaskForm(dom, task);
-      deps?.calendar?.syncViewToInput?.();
+      deps?.calendar?.syncViewToInput?.(); //calendar ui sync
       return;
     }
 
     if (action === 'delete') {
-      const task = allTasks.find((t) => t.id === id);
-      const title = task ? `"${task.title}"` : 'this task';
+      const task = allTasks.find((t) => t.id === id); // find task by id
+      const title = task ? `"${task.title}"` : 'this task'; // find task title for ui
       const ok = window.confirm(`Delete ${title}?`);
       if (!ok) return;
 
@@ -206,6 +220,7 @@ export function createTaskManager(deps) {
     render();
   }
 
+  // clear filters
   function onClearFilters() {
     if (dom.search) dom.search.value = '';
     if (dom.filterStatus) dom.filterStatus.value = '';
@@ -214,10 +229,12 @@ export function createTaskManager(deps) {
   }
 
   function init() {
+    // verify if required dom features exist
     if (!dom.form || !dom.resetBtn || !dom.list || !dom.search || !dom.filterStatus || !dom.filterPriority || !dom.clearFiltersBtn) {
       throw new Error('Missing required DOM elements.');
     }
 
+    // add listeners for buttons
     dom.form.addEventListener('submit', onSubmit);
     dom.resetBtn.addEventListener('click', () => {
       clearMessage(dom);
@@ -231,7 +248,9 @@ export function createTaskManager(deps) {
     dom.filterPriority.addEventListener('change', onFiltersChanged);
     dom.clearFiltersBtn.addEventListener('click', onClearFilters);
 
+    // Reset the form on initial load to ensure "create task" mode
     resetTaskForm(dom);
+    // Load tasks from storage and render them in the UI
     load();
   }
 

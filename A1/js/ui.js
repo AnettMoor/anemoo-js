@@ -3,8 +3,9 @@
   Purpose: DOM references, message rendering, and task form helpers.
 */
 
-'use strict';
+'use strict'; // eliminates js silent errors by changing them to throw errors
 
+// describes the shape of the task object
 /** @typedef {{id:string,title:string,description:string,status:string,priority:string,dueDate:string|null,tags:string[]}} Task */
 
 export function getDom() {
@@ -44,11 +45,11 @@ export function getDom() {
 
 /** @param {'error'|'success'|''} type @param {string} text @param {{message: HTMLElement|null}} dom */
 export function renderMessage(type, text, dom) {
-  if (!dom.message) return;
+  if (!dom.message) return; // if element is missing return
   dom.message.hidden = false;
-  dom.message.classList.remove('error', 'success');
-  if (type) dom.message.classList.add(type);
-  dom.message.textContent = text;
+  dom.message.classList.remove('error', 'success'); // clear previous styling
+  if (type) dom.message.classList.add(type); // add class if provided
+  dom.message.textContent = text; // set message text
 }
 
 /** @param {{message: HTMLElement|null}} dom */
@@ -59,16 +60,18 @@ export function clearMessage(dom) {
   dom.message.classList.remove('error', 'success');
 }
 
+// toggle button label for add-update
 /** @param {{saveBtn: HTMLButtonElement|null}} dom @param {'create'|'edit'} mode */
 export function setFormMode(dom, mode) {
   if (!dom.saveBtn) return;
-  dom.saveBtn.textContent = mode === 'edit' ? 'Update task' : 'Add task';
+  dom.saveBtn.textContent = mode === 'edit' ? 'Update task' : 'Add task'; // set button text update/add depending on mode
 }
 
 /**
  * Read raw task-like values from the form.
  * @param {ReturnType<typeof getDom>} dom
  */
+// TASK OBJECT
 export function readTaskForm(dom) {
   return {
     id: dom.taskId?.value ?? '',
@@ -82,6 +85,7 @@ export function readTaskForm(dom) {
 }
 
 /** @param {ReturnType<typeof getDom>} dom */
+// clear all fields
 export function resetTaskForm(dom) {
   if (dom.taskId) dom.taskId.value = '';
   if (dom.title) dom.title.value = '';
@@ -90,10 +94,11 @@ export function resetTaskForm(dom) {
   if (dom.priority) dom.priority.value = '';
   if (dom.dueDate) dom.dueDate.value = '';
   if (dom.tags) dom.tags.value = '';
-  setFormMode(dom, 'create');
+  setFormMode(dom, 'create'); // switch saving button back to 'add task'
 }
 
 /** @param {ReturnType<typeof getDom>} dom @param {Task} task */
+// fills form with an existing task (for edit)
 export function fillTaskForm(dom, task) {
   if (dom.taskId) dom.taskId.value = task.id;
   if (dom.title) dom.title.value = task.title;
@@ -104,24 +109,27 @@ export function fillTaskForm(dom, task) {
   if (dom.tags) dom.tags.value = task.tags.join(', ');
   setFormMode(dom, 'edit');
 
-  window.scrollTo({ top: 0, behavior: 'smooth' });
+  window.scrollTo({ top: 0, behavior: 'smooth' }); // scroll back to beginning of page
 }
 
+// Prevent html injection
 export function escapeHtml(s) {
   return String(s)
-    .replaceAll('&', '&')
-    .replaceAll('<', '<')
-    .replaceAll('>', '>')
-    .replaceAll('"', '"')
+    .replaceAll('&', '&amp;')
+    .replaceAll('<', '&lt;')
+    .replaceAll('>', '&gt;')
+    .replaceAll('"', '&quot;')
     .replaceAll("'", '&#039;');
 }
 
+// maps status to a css class, change text colors
 export function badgeClassForStatus(status) {
   if (status === 'done') return 'ok';
   if (status === 'in-progress') return 'warn';
   return '';
 }
 
+// maps priority to css class, change text color
 export function badgeClassForPriority(priority) {
   if (priority === 'high') return 'danger';
   if (priority === 'medium') return 'warn';
@@ -134,14 +142,18 @@ export function badgeClassForPriority(priority) {
  * @param {Task[]} tasks
  */
 export function renderTaskList(dom, tasks) {
+  // count tasks for display
   if (dom.countPill) dom.countPill.textContent = String(tasks.length);
   if (!dom.list) return;
 
+  // no tasks match filters
   if (tasks.length === 0) {
     dom.list.innerHTML = `<div class="muted">No tasks match your filters.</div>`;
     return;
   }
 
+  // [optional properties]
+  // if tags are added then render them to seperate little boxes
   dom.list.innerHTML = tasks
     .map((t) => {
       const tags = t.tags.length
@@ -150,11 +162,14 @@ export function renderTaskList(dom, tasks) {
             .join('')}</div>`
         : '';
 
+      // render due date
       const due = t.dueDate ? `<div><strong>Due:</strong> ${escapeHtml(t.dueDate)}</div>` : '';
+      //render description
       const desc = t.description
         ? `<div><strong>Description:</strong> ${escapeHtml(t.description)}</div>`
         : '';
 
+      // show the task
       return `
           <article class="task" data-id="${escapeHtml(t.id)}">
             <div class="taskTop">

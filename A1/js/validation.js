@@ -5,6 +5,7 @@
 
 'use strict';
 
+// describing the expected task
 /** @typedef {{id:string,title:string,description:string,status:string,priority:string,dueDate:string|null,tags:string[]}} Task */
 
 export const Statuses = /** @type {const} */ (['todo', 'in-progress', 'done']);
@@ -17,6 +18,7 @@ function isNonEmptyString(value) {
 
 export function createId() {
   // Not cryptographically strong; good enough for local tasks.
+  // tostring 36 == base 36, which uses digits 0–9 and letters a–z.
   return `t_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 9)}`;
 }
 
@@ -31,14 +33,16 @@ function normalizeDueDate(value) {
   const s = value.trim();
   if (!s) return null;
 
+  // regex match dd-mm-yyyy exactly
   const m = /^(\d{2})-(\d{2})-(\d{4})$/.exec(s);
   if (!m) throw new Error('Due date must be in format dd-mm-yyyy (e.g. 09-02-2026).');
 
+  // parse day/month/year numbers from capture groups
   const day = Number(m[1]);
   const month = Number(m[2]);
   const year = Number(m[3]);
-  const dt = new Date(year, month - 1, day);
-  if (dt.getFullYear() !== year || dt.getMonth() !== month - 1 || dt.getDate() !== day) {
+  const dt = new Date(year, month - 1, day);  // create a JS Date(year, month-1, day) (months are 0-based)
+  if (dt.getFullYear() !== year || dt.getMonth() !== month - 1 || dt.getDate() !== day) { // validate if date is correct ex 31.02.2026 ei muutunud 02.03.2026
     throw new Error('Due date is not a valid date.');
   }
 
@@ -48,12 +52,15 @@ function normalizeDueDate(value) {
 /** @param {unknown} value */
 function normalizeTags(value) {
   if (value == null) return [];
+
+  // see if its a string
   if (Array.isArray(value)) {
     return value
       .filter((t) => typeof t === 'string')
       .map((t) => t.trim())
       .filter(Boolean);
   }
+  // if its a string then: split, trim and drop empties
   if (typeof value === 'string') {
     return value
       .split(',')
@@ -68,6 +75,7 @@ function normalizeTags(value) {
  * (Does not validate; use validateTask.)
  * @param {unknown} input
  */
+// trim and cast etc
 export function normalizeTask(input) {
   if (!input || typeof input !== 'object') return /** @type {any} */ ({});
   // @ts-ignore
