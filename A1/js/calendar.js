@@ -228,10 +228,10 @@ export function initCalendar(dom) {
   }
 
   function onDocumentPointerDown(e) {
-    if (dom.calendarPopover.hidden) return;
+    if (dom.calendarPopover.hidden) return; // if calendar is already hidden, do nothing
     const t = /** @type {Node|null} */ (e.target);
     if (!t) return;
-    if (!dom.dueDatePicker.contains(t)) close();
+    if (!dom.dueDatePicker.contains(t)) close(); // if click is NOT inside calendar area, close it
   }
 
   function onDueDateFocus() {

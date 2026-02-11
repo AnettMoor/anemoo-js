@@ -9,9 +9,10 @@ import { initCalendar } from './calendar.js';
 import { getDom } from './ui.js';
 import { createTaskManager } from './taskManager.js';
 
-const dom = getDom();
+const dom = getDom(); // call important html elements and return them in an object
 
-let calendarApi = null;
+let calendarApi = null; // variable that will hold the calendars API/object if the calendar is successfully initialized
+// check if all calendar related DOM elements exist, prevent nullreference
 if (
   dom.dueDate &&
   dom.dueDateBtn &&
@@ -24,6 +25,7 @@ if (
   dom.calClear &&
   dom.dueDatePicker
 ) {
+  // assign values to calendar
   calendarApi = initCalendar({
     dueDateInput: dom.dueDate,
     dueDateBtn: dom.dueDateBtn,
@@ -39,4 +41,4 @@ if (
 }
 
 const manager = createTaskManager({ dom, calendar: calendarApi });
-manager.init();
+manager.init(); // from taskManager.js (adds listeners, ui, load and show data)
