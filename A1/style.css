@@ -1,7 +1,6 @@
 :root {
   /* Muted dark theme: deep navy + muted dark pink */
-  --bg: #0a0f1f; /* deep muted navy */
-  --card: #3659b1; /* slightly lighter navy */
+  --bg: #0a0f1f; /* fallback color if not pic */
   --text: #e9ecff;
   --muted: #aab2d6;
   --border: rgba(233, 236, 255, 0.12);
@@ -13,10 +12,6 @@
   /* Secondary accent (muted dark pink) */
   --accent2: #a24a74;
   --accent2-strong: #c06a92;
-
-  /* Status colors (kept readable but slightly muted) */
-  --danger: #d86a7a;
-  --ok: #2bbfae;
 }
 
 * {
@@ -27,7 +22,7 @@ body {
   margin: 0;
   font-family: system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif;
   /* Website background image */
-  background-image: url("./cherryblossom.png");
+  background-image: url("./cherryblossom.png"); /* look for pic in current directory */
   background-size: cover;
   background-position: center;
   background-repeat: no-repeat;
@@ -36,7 +31,7 @@ body {
   color: var(--text);
 }
 
-/* Optional: add a subtle overlay so text stays readable on the photo */
+/* Optional: add a subtle overlay so text stays readable on the photo, TONE DOWN BACKGROUND*/
 body::before {
   content: "";
   position: fixed;
@@ -135,6 +130,7 @@ select:disabled {
   cursor: not-allowed;
 }
 
+/* keyboard nav */
 input:focus-visible,
 select:focus-visible,
 textarea:focus-visible,
@@ -359,6 +355,11 @@ button.secondary {
   background: #470720;
   box-shadow: 0 18px 40px rgba(0, 0, 0, 0.45);
   padding: 10px;
+}
+
+/* JS toggles `.open` on the popover; keep it only if it has a visual effect. */
+.calendarPopover.open {
+  display: block;
 }
 
 /* Ensure the native [hidden] attribute always wins (some CSS resets override it). */

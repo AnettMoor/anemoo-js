@@ -77,7 +77,7 @@ Validation happens before saving:
 - `title` is required (non-empty string)
 - `status` is required and must be one of: `todo`, `in-progress`, `done`
 - `priority` is required and must be one of: `low`, `medium`, `high`
-- `dueDate` must be empty or a valid ISO date string (e.g. `2026-02-09` or `2026-02-09T12:00:00Z`)
+- `dueDate` must be empty or a valid date string in **dd-mm-yyyy** format (e.g. `09-02-2026`)
 - `tags` must be an array of strings in storage; in the UI it is entered as comma-separated text and normalized to `string[]`
 
 Malformed tasks found in storage are dropped during load.
