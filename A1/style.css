@@ -1,12 +1,22 @@
 :root {
-  --bg: #0b1020;
-  --card: #121a33;
-  --text: #e8ecff;
-  --muted: #aab3d6;
-  --border: rgba(255, 255, 255, 0.12);
-  --accent: #7aa2ff;
-  --danger: #ff6b6b;
-  --ok: #2dd4bf;
+  /* Muted dark theme: deep navy + muted dark pink */
+  --bg: #0a0f1f; /* deep muted navy */
+  --card: #3659b1; /* slightly lighter navy */
+  --text: #e9ecff;
+  --muted: #aab2d6;
+  --border: rgba(233, 236, 255, 0.12);
+
+  /* Primary accent (muted dark blue) */
+  --accent: #4f6fa8;
+  --accent-strong: #6f8fc6;
+
+  /* Secondary accent (muted dark pink) */
+  --accent2: #a24a74;
+  --accent2-strong: #c06a92;
+
+  /* Status colors (kept readable but slightly muted) */
+  --danger: #d86a7a;
+  --ok: #2bbfae;
 }
 
 * {
@@ -61,12 +71,12 @@ h2 {
 }
 
 .card {
-  background: rgba(18, 26, 51, 0.9);
+  background: rgba(2, 32, 50, 0.9);
   border: 1px solid var(--border);
   border-radius: 14px;
   padding: 16px;
   margin: 14px 0;
-  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.25);
+  box-shadow: 0 10px 30px rgba(2, 32, 50, 0.9);
 }
 
 .grid label {
@@ -116,7 +126,7 @@ select option,
 select optgroup {
   /* Many browsers render the option list using OS UI colors.
      Force a dark menu so we don't get white-on-white. */
-  background-color: #0f1730;
+  background-color: #470720f0;
   color: var(--text);
 }
 
@@ -129,9 +139,9 @@ input:focus-visible,
 select:focus-visible,
 textarea:focus-visible,
 button:focus-visible {
-  outline: 2px solid rgba(122, 162, 255, 0.75);
+  outline: 2px solid color-mix(in srgb, var(--accent-strong) 75%, transparent);
   outline-offset: 2px;
-  border-color: rgba(122, 162, 255, 0.55);
+  border-color: color-mix(in srgb, var(--accent) 55%, transparent);
 }
 
 textarea {
@@ -151,7 +161,7 @@ textarea::placeholder {
 
 button {
   border: 1px solid var(--border);
-  background: rgba(122, 162, 255, 0.18);
+  background: color-mix(in srgb, var(--accent) 18%, transparent);
   color: var(--text);
   padding: 10px 12px;
   border-radius: 10px;
@@ -167,7 +177,7 @@ button.secondary {
 }
 
 .req {
-  color: var(--accent);
+  color: var(--accent2-strong);
 }
 
 .message {
@@ -262,7 +272,7 @@ button.secondary {
 }
 
 .badge.warn {
-  color: rgba(122, 162, 255, 0.95);
+  color: color-mix(in srgb, var(--accent-strong) 95%, transparent);
 }
 
 .badge.danger {
@@ -346,7 +356,7 @@ button.secondary {
   width: min(340px, 100%);
   border: 1px solid var(--border);
   border-radius: 14px;
-  background: rgba(18, 26, 51, 0.98);
+  background: #470720f8;
   box-shadow: 0 18px 40px rgba(0, 0, 0, 0.45);
   padding: 10px;
 }
@@ -402,12 +412,12 @@ button.secondary {
 }
 
 .calDay.isToday {
-  border-color: rgba(122, 162, 255, 0.55);
+  border-color: color-mix(in srgb, var(--accent) 55%, transparent);
 }
 
 .calDay.isSelected {
-  border-color: rgba(45, 212, 191, 0.7);
-  background: rgba(45, 212, 191, 0.14);
+  border-color: color-mix(in srgb, var(--accent2) 70%, transparent);
+  background: color-mix(in srgb, var(--accent2) 14%, transparent);
 }
 
 .calendarFooter {
