@@ -228,7 +228,7 @@ button.secondary {
   /* Padding was 0, so content could sit on top of the border.
      Give the card an inner gutter so text/buttons never cover borders. */
   padding: 12px;
-  background: rgba(255, 255, 255, 0.04);
+  background: #470720b7;
   overflow: hidden; /* keep inner content from visually bleeding over rounded corners */
 }
 
@@ -356,7 +356,7 @@ button.secondary {
   width: min(340px, 100%);
   border: 1px solid var(--border);
   border-radius: 14px;
-  background: #470720f8;
+  background: #470720;
   box-shadow: 0 18px 40px rgba(0, 0, 0, 0.45);
   padding: 10px;
 }
