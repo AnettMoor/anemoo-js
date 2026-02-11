@@ -8,6 +8,55 @@
 // describes the shape of the task object
 /** @typedef {{id:string,title:string,description:string,status:string,priority:string,dueDate:string|null,tags:string[]}} Task */
 
+/**
+ * Parse a DD-MM-YYYY string into a local Date at midnight.
+ * @param {string|null|undefined} s
+ * @returns {Date|null}
+ */
+function parseDDMMYYYYToLocalDate(s) {
+  if (typeof s !== 'string') return null;
+  const m = /^\s*(\d{2})-(\d{2})-(\d{4})\s*$/.exec(s);
+  if (!m) return null;
+  const dd = Number(m[1]);
+  const mm = Number(m[2]);
+  const yyyy = Number(m[3]);
+  const d = new Date(yyyy, mm - 1, dd);
+  if (d.getFullYear() !== yyyy || d.getMonth() !== mm - 1 || d.getDate() !== dd) return null;
+  return d;
+}
+
+/**
+ * Days remaining until due date.
+ * - Returns null if no due date.
+ * - Returns 0 if due today.
+ * - Returns negative if overdue.
+ * @param {string|null|undefined} dueDate
+ * @param {Date} [now]
+ * @returns {number|null}
+ */
+export function daysUntilDue(dueDate, now = new Date()) {
+  const due = parseDDMMYYYYToLocalDate(dueDate);
+  if (!due) return null;
+
+  // Compare by local date (midnight) to avoid time-of-day and DST issues.
+  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  const msPerDay = 24 * 60 * 60 * 1000;
+  return Math.round((due.getTime() - today.getTime()) / msPerDay);
+}
+
+/**
+ * @param {number|null} days
+ * @returns {string}
+ */
+export function formatDueInLabel(days) {
+  if (days == null) return '';
+  if (days === 0) return 'Due today';
+  if (days === 1) return 'Due in 1 day';
+  if (days > 1) return `Due in ${days} days`;
+  if (days === -1) return 'Overdue by 1 day';
+  return `Overdue by ${Math.abs(days)} days`;
+}
+
 export function getDom() {
   const el = {
     message: /** @type {HTMLDivElement|null} */ (document.getElementById('message')),
@@ -162,6 +211,12 @@ export function renderTaskList(dom, tasks) {
             .join('')}</div>`
         : '';
 
+      const dueInDays = daysUntilDue(t.dueDate);
+      const dueInLabel = formatDueInLabel(dueInDays);
+      const dueIn = dueInLabel
+        ? `<div class="dueIn ${dueInDays != null && dueInDays < 0 ? 'isOverdue' : ''}">${escapeHtml(dueInLabel)}</div>`
+        : '';
+
       // render due date
       const due = t.dueDate ? `<div><strong>Due:</strong> ${escapeHtml(t.dueDate)}</div>` : '';
       //render description
@@ -189,6 +244,7 @@ export function renderTaskList(dom, tasks) {
             <div class="taskMeta">
               ${desc}
               ${due}
+              ${dueIn}
             </div>
           </article>
         `;

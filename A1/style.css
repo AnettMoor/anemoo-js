@@ -282,6 +282,16 @@ button.secondary {
   line-height: 1.35;
 }
 
+.dueIn {
+  margin-top: 6px;
+  font-size: 12px;
+  color: color-mix(in srgb, var(--accent-strong) 85%, var(--muted));
+}
+
+.dueIn.isOverdue {
+  color: rgba(255, 107, 107, 0.95);
+}
+
 .taskActions {
   display: flex;
   gap: 8px;
