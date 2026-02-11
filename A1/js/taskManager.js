@@ -25,12 +25,66 @@ function isNonEmptyString(value) {
 }
 
 /**
+ * Try to parse a date-like query and normalize it to DD-MM-YYYY.
+ * Accepts:
+ * - DD-MM-YYYY
+ * - DD.MM.YYYY
+ * - DD/MM/YYYY
+ * - DDMMYYYY
+ * - YYYY-MM-DD (common ISO input)
+ *
+ * Returns null if the query doesn't look like a date.
+ * @param {string} q
+ * @returns {string|null}
+ */
+function normalizeDateQuery(q) {
+  const s = (q || '').trim();
+  if (!s) return null;
+
+  // YYYY-MM-DD
+  const iso = s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/);
+  if (iso) {
+    const yyyy = iso[1];
+    const mm = iso[2].padStart(2, '0');
+    const dd = iso[3].padStart(2, '0');
+    return `${dd}-${mm}-${yyyy}`;
+  }
+
+  // DD[-./]MM[-./]YYYY
+  const dmy = s.match(/^(\d{1,2})[\-./](\d{1,2})[\-./](\d{4})$/);
+  if (dmy) {
+    const dd = dmy[1].padStart(2, '0');
+    const mm = dmy[2].padStart(2, '0');
+    const yyyy = dmy[3];
+    return `${dd}-${mm}-${yyyy}`;
+  }
+
+  // DDMMYYYY
+  const compact = s.match(/^(\d{2})(\d{2})(\d{4})$/);
+  if (compact) {
+    const dd = compact[1];
+    const mm = compact[2];
+    const yyyy = compact[3];
+    return `${dd}-${mm}-${yyyy}`;
+  }
+
+  return null;
+}
+
+/**
  * @param {Task} task
  * @param {string} q
  */
 function taskMatchesQuery(task, q) {
   if (!q) return true;
-  const hay = `${task.title}\n${task.description}\n${task.tags.join(' ')}`.toLowerCase();
+
+  // Smart due-date search: if query looks like a date, match normalized date against dueDate.
+  const normalizedDate = normalizeDateQuery(q);
+  if (normalizedDate) {
+    return (task.dueDate || '') === normalizedDate;
+  }
+
+  const hay = `${task.title}\n${task.description}\n${task.dueDate || ''}\n${task.tags.join(' ')}`.toLowerCase();
   return hay.includes(q);
 }
 
