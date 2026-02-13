@@ -55,7 +55,7 @@ Then open: `http://localhost:5173/`
 2. Optionally add **Description**, **Due date**, and **Tags**.
 3. Click **Add task**.
 
-### Edit / update a task /
+### Edit / update a task 
 
 1. Click **Edit** on a task in the list.
 2. The form is populated with the task data and the submit button switches to update mode.
