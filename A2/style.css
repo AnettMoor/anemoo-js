@@ -1,0 +1,573 @@
+:root {
+  /* Muted dark theme: deep navy + muted dark pink */
+  --bg: #0a0f1f;
+  --text: #e9ecff;
+  --muted: #aab2d6;
+  --border: rgba(233, 236, 255, 0.12);
+
+  /* Primary accent (muted dark blue) */
+  --accent: #4f6fa8;
+  --accent-strong: #6f8fc6;
+
+  /* Secondary accent (muted dark pink) */
+  --accent2: #a24a74;
+  --accent2-strong: #c06a92;
+  
+  /* Success/Error colors */
+  --success: #2dd4bf;
+  --error: #ff6b6b;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  font-family: system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif;
+  /* Website background image */
+  background-image: url("./cherryblossom.png");
+  background-size: cover;
+  background-position: center;
+  background-repeat: no-repeat;
+  background-attachment: fixed;
+  background-color: var(--bg);
+  color: var(--text);
+}
+
+/* Optional: add a subtle overlay so text stays readable on the photo */
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  background: rgba(11, 16, 32, 0.55);
+  pointer-events: none;
+  z-index: -1;
+}
+
+.container {
+  width: min(980px, calc(100% - 32px));
+  margin: 0 auto;
+}
+
+header {
+  padding: 28px 0 10px;
+}
+
+h1 {
+  margin: 0 0 6px;
+  font-size: 28px;
+  letter-spacing: 0.2px;
+}
+
+h2 {
+  margin: 0 0 14px;
+  font-size: 18px;
+}
+
+h3 {
+  margin: 0 0 8px;
+  font-size: 14px;
+  color: var(--muted);
+}
+
+.muted {
+  color: var(--muted);
+}
+
+.card {
+  background: rgba(2, 32, 50, 0.9);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 16px;
+  margin: 14px 0;
+  box-shadow: 0 10px 30px rgba(2, 32, 50, 0.9);
+}
+
+.grid label {
+  display: grid;
+  gap: 6px;
+  margin-bottom: 12px;
+  align-items: start;
+}
+
+.row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  align-items: start;
+}
+
+@media (max-width: 720px) {
+  .row {
+    grid-template-columns: 1fr;
+  }
+}
+
+input,
+select,
+textarea {
+  width: 100%;
+  padding: 10px 10px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: rgba(255, 255, 255, 0.06);
+  color: var(--text);
+  outline: none;
+}
+
+/* Select / dropdown readability */
+select {
+  background-color: rgba(255, 255, 255, 0.08);
+  color: var(--text);
+  color-scheme: dark;
+}
+
+select option,
+select optgroup {
+  background-color: #470720f0;
+  color: var(--text);
+}
+
+select:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+/* keyboard nav */
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible,
+button:focus-visible {
+  outline: 2px solid color-mix(in srgb, var(--accent-strong) 75%, transparent);
+  outline-offset: 2px;
+  border-color: color-mix(in srgb, var(--accent) 55%, transparent);
+}
+
+textarea {
+  resize: vertical;
+}
+
+input::placeholder,
+textarea::placeholder {
+  color: rgba(170, 179, 214, 0.7);
+}
+
+.actions {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+}
+
+button {
+  border: 1px solid var(--border);
+  background: color-mix(in srgb, var(--accent) 18%, transparent);
+  color: var(--text);
+  padding: 10px 12px;
+  border-radius: 10px;
+  cursor: pointer;
+}
+
+button:hover {
+  border-color: rgba(255, 255, 255, 0.22);
+}
+
+button.secondary {
+  background: rgba(255, 255, 255, 0.06);
+}
+
+.req {
+  color: var(--accent2-strong);
+}
+
+.message {
+  border-radius: 12px;
+  padding: 10px 12px;
+  margin-bottom: 12px;
+  border: 1px solid var(--border);
+  background: rgba(255, 255, 255, 0.06);
+}
+
+.message.error {
+  border-color: rgba(255, 107, 107, 0.5);
+  background: rgba(255, 107, 107, 0.12);
+}
+
+.message.success {
+  border-color: rgba(45, 212, 191, 0.5);
+  background: rgba(45, 212, 191, 0.12);
+}
+
+.toolbar {
+  display: grid;
+  grid-template-columns: 1.2fr 1fr 1fr 1fr auto;
+  gap: 10px;
+  align-items: end;
+  margin-bottom: 12px;
+}
+
+@media (max-width: 860px) {
+  .toolbar {
+    grid-template-columns: 1fr;
+  }
+}
+
+.inline {
+  display: grid;
+  gap: 6px;
+}
+
+.taskList {
+  display: grid;
+  gap: 10px;
+}
+
+.task {
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 12px;
+  background: #470720b7;
+  overflow: hidden;
+}
+
+.taskTop {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  align-items: flex-start;
+}
+
+.taskTop > :first-child {
+  min-width: 0;
+}
+
+.taskTitle {
+  font-weight: 650;
+  margin: 0;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+
+.badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 8px;
+}
+
+.badge {
+  font-size: 12px;
+  padding: 3px 8px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  color: var(--muted);
+  background: rgba(255, 255, 255, 0.04);
+}
+
+.badge.ok {
+  color: rgba(45, 212, 191, 0.95);
+}
+
+.badge.warn {
+  color: color-mix(in srgb, var(--accent-strong) 95%, transparent);
+}
+
+.badge.danger {
+  color: rgba(255, 107, 107, 0.95);
+}
+
+.taskMeta {
+  margin-top: 8px;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.35;
+}
+
+.dueIn {
+  margin-top: 6px;
+  font-size: 12px;
+  color: color-mix(in srgb, var(--accent-strong) 85%, var(--muted));
+}
+
+.dueIn.isOverdue {
+  color: rgba(255, 107, 107, 0.95);
+}
+
+.dependsOn {
+  margin-top: 6px;
+  font-size: 12px;
+}
+
+.dependsOn.isBlocked {
+  color: rgba(255, 107, 107, 0.95);
+}
+
+.taskActions {
+  display: flex;
+  gap: 8px;
+  margin-top: 0;
+  flex: 0 0 auto;
+}
+
+.taskActions button {
+  padding: 8px 10px;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.listHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+
+.pill {
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  padding: 4px 10px;
+  color: var(--muted);
+  background: rgba(255, 255, 255, 0.04);
+}
+
+.footer {
+  padding: 10px 0 24px;
+}
+
+/* -----------------------------
+   Due date calendar popover
+   ----------------------------- */
+
+#tags {
+  height: 42px;
+}
+
+.datePicker {
+  position: relative;
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 8px;
+  align-items: center;
+  width: 100%;
+}
+
+.datePicker input {
+  height: 42px;
+}
+
+.datePicker button {
+  height: 42px;
+  padding: 10px 12px;
+  line-height: 1;
+}
+
+.calendarPopover {
+  position: absolute;
+  z-index: 20;
+  top: calc(100% + 8px);
+  left: 0;
+  width: min(340px, 100%);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: #470720;
+  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.45);
+  padding: 10px;
+}
+
+.calendarPopover.open {
+  display: block;
+}
+
+.calendarPopover[hidden] {
+  display: none !important;
+}
+
+.calendarHeader {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.calendarTitle {
+  text-align: center;
+  font-weight: 650;
+}
+
+.calendarGrid {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 6px;
+}
+
+.calDow {
+  font-size: 12px;
+  color: var(--muted);
+  text-align: center;
+  padding: 4px 0;
+}
+
+.calDay {
+  border: 1px solid var(--border);
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--text);
+  border-radius: 10px;
+  padding: 8px 0;
+  text-align: center;
+  cursor: pointer;
+  user-select: none;
+}
+
+.calDay:hover {
+  border-color: rgba(255, 255, 255, 0.22);
+}
+
+.calDay.isOutside {
+  opacity: 0.45;
+}
+
+.calDay.isToday {
+  border-color: color-mix(in srgb, var(--accent) 55%, transparent);
+}
+
+.calDay.isSelected {
+  border-color: color-mix(in srgb, var(--accent2) 70%, transparent);
+  background: color-mix(in srgb, var(--accent2) 14%, transparent);
+}
+
+.calendarFooter {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+/* -----------------------------
+   Statistics Section
+   ----------------------------- */
+
+.stats-card {
+  background: linear-gradient(135deg, rgba(2, 32, 50, 0.95), rgba(71, 7, 32, 0.9));
+}
+
+.statsGrid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 16px;
+  margin-bottom: 16px;
+}
+
+@media (max-width: 600px) {
+  .statsGrid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.statItem {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 16px;
+  background: rgba(255, 255, 255, 0.04);
+  border-radius: 12px;
+  border: 1px solid var(--border);
+}
+
+.statValue {
+  font-size: 32px;
+  font-weight: 700;
+  color: var(--accent-strong);
+}
+
+.statValue.statOverdue {
+  color: var(--error);
+}
+
+.statLabel {
+  font-size: 12px;
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  margin-top: 4px;
+}
+
+.statsDetails {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+}
+
+@media (max-width: 600px) {
+  .statsDetails {
+    grid-template-columns: 1fr;
+  }
+}
+
+.statsByPriority,
+.statsByCategory {
+  padding: 12px;
+  background: rgba(255, 255, 255, 0.02);
+  border-radius: 8px;
+}
+
+.statsByPriority ul,
+.statsByCategory ul {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+
+.statsByPriority li,
+.statsByCategory li {
+  padding: 4px 0;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+/* -----------------------------
+   Recurring Task Section
+   ----------------------------- */
+
+.recurrenceRow {
+  margin-bottom: 0;
+}
+
+.recurrenceRow .checkboxLabel {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+}
+
+.recurrenceRow input[type="checkbox"] {
+  width: auto;
+  cursor: pointer;
+}
+
+.recurrenceSection {
+  padding: 12px;
+  background: rgba(255, 255, 255, 0.02);
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  margin-bottom: 12px;
+}
+
+.recurrenceSection label {
+  margin-bottom: 8px;
+}
+
+.recurrenceSection .row {
+  margin-bottom: 8px;
+}
+
+/* -----------------------------
+   Filter and Sort Toolbar
+   ----------------------------- */
+
+.toolbar + .toolbar {
+  margin-top: 0;
+  padding-top: 12px;
+  border-top: 1px solid var(--border);
+}

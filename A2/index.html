@@ -1,0 +1,280 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Task Manager - Enhanced</title>
+    <link rel="stylesheet" href="./style.css" />
+  </head>
+  <body>
+    <header class="container">
+      <h1>Task Manager</h1>
+      <p class="muted">Manage all your tasks with recurring support, dependencies, and categories!</p>
+    </header>
+
+    <main class="container">
+      <!-- Statistics Section -->
+      <section class="card stats-card" aria-labelledby="stats-title" id="statsSection" hidden>
+        <h2 id="stats-title">Statistics</h2>
+        <div class="statsGrid">
+          <div class="statItem">
+            <span class="statValue" id="statsTotal">0</span>
+            <span class="statLabel">Total</span>
+          </div>
+          <div class="statItem">
+            <span class="statValue" id="statsCompleted">0</span>
+            <span class="statLabel">Completed</span>
+          </div>
+          <div class="statItem">
+            <span class="statValue statOverdue" id="statsOverdue">0</span>
+            <span class="statLabel">Overdue</span>
+          </div>
+        </div>
+        <div class="statsDetails">
+          <div class="statsByPriority">
+            <h3>By Priority</h3>
+            <ul id="statsByPriority">
+              <li>High: 0</li>
+              <li>Medium: 0</li>
+              <li>Low: 0</li>
+            </ul>
+          </div>
+          <div class="statsByCategory">
+            <h3>By Category</h3>
+            <ul id="statsByCategory">
+              <li>No categories</li>
+            </ul>
+          </div>
+        </div>
+      </section>
+
+      <!-- Create/Update Task Form -->
+      <section class="card" aria-labelledby="create-title">
+        <h2 id="create-title">Create / Update Task</h2>
+
+        <div id="message" class="message" role="status" aria-live="polite" hidden></div>
+
+        <form id="taskForm" class="grid" autocomplete="off">
+          <input type="hidden" id="taskId" />
+
+          <label>
+            Title <span class="req">*</span>
+            <input id="title" name="title" type="text" placeholder="e.g. Pay rent" required />
+          </label>
+
+          <label>
+            Description
+            <textarea id="description" name="description" rows="3" placeholder="Optional details..."></textarea>
+          </label>
+
+          <div class="row">
+            <label>
+              Status <span class="req">*</span>
+              <select id="status" name="status" required>
+                <option value="">Select…</option>
+                <option value="todo">todo</option>
+                <option value="in-progress">in-progress</option>
+                <option value="done">done</option>
+              </select>
+            </label>
+
+            <label>
+              Priority <span class="req">*</span>
+              <select id="priority" name="priority" required>
+                <option value="">Select…</option>
+                <option value="low">low</option>
+                <option value="medium">medium</option>
+                <option value="high">high</option>
+              </select>
+            </label>
+          </div>
+
+          <div class="row">
+            <label>
+              Category
+              <input id="category" name="category" type="text" placeholder="e.g. Work, Personal" />
+            </label>
+
+            <label>
+              Depends on (task IDs, comma-separated)
+              <input id="dependsOn" name="dependsOn" type="text" placeholder="e.g. t123abc, t456def" />
+            </label>
+          </div>
+
+          <div class="row">
+            <label>
+              Due date
+              <div class="datePicker" id="dueDatePicker">
+                <input
+                  id="dueDate"
+                  name="dueDate"
+                  type="text"
+                  inputmode="numeric"
+                  placeholder="DD-MM-YYYY"
+                  aria-describedby="dueDateHelp"
+                />
+                <button
+                  id="dueDateBtn"
+                  type="button"
+                  class="secondary"
+                  aria-label="Open calendar"
+                  title="Open calendar"
+                >
+                  📅
+                </button>
+
+                <div
+                  id="calendarPopover"
+                  class="calendarPopover"
+                  role="dialog"
+                  aria-label="Choose due date"
+                  aria-modal="false"
+                  hidden
+                >
+                  <div class="calendarHeader">
+                    <button id="calPrev" type="button" class="secondary" aria-label="Previous month">‹</button>
+                    <div class="calendarTitle" id="calTitle">Month YYYY</div>
+                    <button id="calNext" type="button" class="secondary" aria-label="Next month">›</button>
+                  </div>
+                  <div class="calendarGrid" id="calGrid" aria-label="Calendar"></div>
+                  <div class="calendarFooter">
+                    <button id="calToday" type="button" class="secondary">Today</button>
+                    <button id="calClear" type="button" class="secondary">Clear</button>
+                  </div>
+                </div>
+              </div>
+              <small id="dueDateHelp" class="muted">Pick a date from the calendar or type DD-MM-YYYY.</small>
+            </label>
+
+            <label>
+              Tags (comma-separated)
+              <input id="tags" name="tags" type="text" placeholder="work, personal" />
+            </label>
+          </div>
+
+          <!-- Recurring Task Section -->
+          <div class="row recurrenceRow">
+            <label class="checkboxLabel">
+              <input type="checkbox" id="isRecurring" name="isRecurring" />
+              <span>Recurring task</span>
+            </label>
+          </div>
+
+          <div id="recurrenceSection" class="recurrenceSection" hidden>
+            <div class="row">
+              <label>
+                Frequency
+                <select id="recurrenceFrequency" name="recurrenceFrequency">
+                  <option value="daily">Daily</option>
+                  <option value="weekly" selected>Weekly</option>
+                  <option value="monthly">Monthly</option>
+                </select>
+              </label>
+
+              <label>
+                Interval
+                <input
+                  id="recurrenceInterval"
+                  name="recurrenceInterval"
+                  type="number"
+                  min="1"
+                  max="365"
+                  value="1"
+                  placeholder="Every 1 week(s)"
+                />
+              </label>
+            </div>
+
+            <label>
+              End date (optional)
+              <input
+                id="recurrenceEndDate"
+                name="recurrenceEndDate"
+                type="text"
+                inputmode="numeric"
+                placeholder="DD-MM-YYYY"
+              />
+            </label>
+          </div>
+
+          <div class="actions">
+            <button id="saveBtn" type="submit">Add task</button>
+            <button id="resetBtn" type="button" class="secondary">Reset</button>
+          </div>
+        </form>
+      </section>
+
+      <!-- Task List Section -->
+      <section class="card" aria-labelledby="list-title">
+        <div class="listHeader">
+          <h2 id="list-title">Tasks</h2>
+          <div class="pill" id="countPill" aria-label="Task count">0</div>
+        </div>
+
+        <div class="toolbar" role="region" aria-label="Task controls">
+          <label class="inline">
+            Search
+            <input id="search" type="search" placeholder="title/description/tags/due date" />
+          </label>
+
+          <label class="inline">
+            Filter status
+            <select id="filterStatus">
+              <option value="">All</option>
+              <option value="todo">todo</option>
+              <option value="in-progress">in-progress</option>
+              <option value="done">done</option>
+            </select>
+          </label>
+
+          <label class="inline">
+            Filter priority
+            <select id="filterPriority">
+              <option value="">All</option>
+              <option value="low">low</option>
+              <option value="medium">medium</option>
+              <option value="high">high</option>
+            </select>
+          </label>
+
+          <label class="inline">
+            Filter category
+            <select id="filterCategory">
+              <option value="">All</option>
+            </select>
+          </label>
+        </div>
+
+        <div class="toolbar" role="region" aria-label="Sort controls">
+          <label class="inline">
+            Sort by
+            <select id="sortField">
+              <option value="dueDate">Due Date</option>
+              <option value="priority">Priority</option>
+              <option value="title">Title</option>
+              <option value="status">Status</option>
+            </select>
+          </label>
+
+          <label class="inline">
+            Direction
+            <select id="sortDirection">
+              <option value="asc">Ascending</option>
+              <option value="desc">Descending</option>
+            </select>
+          </label>
+
+          <button id="clearFiltersBtn" type="button" class="secondary">Clear Filters</button>
+        </div>
+
+        <div id="taskList" class="taskList" aria-live="polite"></div>
+      </section>
+
+      <footer class="container footer">
+        <small class="muted"></small>
+      </footer>
+    </main>
+
+    <script type="module" src="./dist/main.js"></script>
+  </body>
+</html>
