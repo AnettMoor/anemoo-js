@@ -270,8 +270,13 @@ export function renderTaskList(dom: DomElements, tasks: Task[], categories: Cate
         </div>`;
       }
 
+      // Task actions - completed button toggles between done and todo
+      const isCompleted = task.status === 'done';
+      const completeButtonText = isCompleted ? 'Undo' : 'Completed';
+      const completeAction = isCompleted ? 'uncomplete' : 'complete';
+      
       return `
-        <article class="task" data-id="${escapeHtml(task.id)}">
+        <article class="task ${isCompleted ? 'isDone' : ''}" data-id="${escapeHtml(task.id)}">
           <div class="taskTop">
             <div>
               <p class="taskTitle">${escapeHtml(task.title)}</p>
@@ -284,6 +289,7 @@ export function renderTaskList(dom: DomElements, tasks: Task[], categories: Cate
               </div>
             </div>
             <div class="taskActions">
+              <button type="button" data-action="${completeAction}">${completeButtonText}</button>
               <button type="button" data-action="edit">Edit</button>
               <button type="button" class="secondary" data-action="delete">Delete</button>
             </div>

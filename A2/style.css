@@ -315,6 +315,16 @@ button.secondary {
   white-space: nowrap;
 }
 
+/* Completed task styling */
+.task.isDone {
+  opacity: 0.7;
+}
+
+.task.isDone .taskTitle {
+  text-decoration: line-through;
+  color: var(--muted);
+}
+
 .listHeader {
   display: flex;
   align-items: center;

@@ -168,6 +168,36 @@ export function createTaskManager(deps) {
                 renderMessage('error', err instanceof Error ? err.message : 'Could not delete task.', dom);
             }
         }
+        if (action === 'complete') {
+            const task = allTasks.find((t) => t.id === id);
+            if (!task) {
+                renderMessage('error', 'Task not found.', dom);
+                return;
+            }
+            try {
+                await updateTask({ ...task, status: 'done' });
+                renderMessage('success', 'Task marked as completed.', dom);
+                await load();
+            }
+            catch (err) {
+                renderMessage('error', err instanceof Error ? err.message : 'Could not complete task.', dom);
+            }
+        }
+        if (action === 'uncomplete') {
+            const task = allTasks.find((t) => t.id === id);
+            if (!task) {
+                renderMessage('error', 'Task not found.', dom);
+                return;
+            }
+            try {
+                await updateTask({ ...task, status: 'todo' });
+                renderMessage('success', 'Task marked as incomplete.', dom);
+                await load();
+            }
+            catch (err) {
+                renderMessage('error', err instanceof Error ? err.message : 'Could not mark task as incomplete.', dom);
+            }
+        }
     }
     function onFiltersChanged() {
         render();
