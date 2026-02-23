@@ -226,11 +226,11 @@ export function renderTaskList(dom: DomElements, tasks: Task[], categories: Cate
   // Render tasks
   dom.list.innerHTML = tasks
     .map((task) => {
-      // Tags
+      // Tags - just the badge spans without wrapper (outer .badges provides the container)
       const tags = task.tags.length
-        ? `<div class="badges">${task.tags
+        ? task.tags
             .map((tag) => `<span class="badge">#${escapeHtml(tag)}</span>`)
-            .join('')}</div>`
+            .join('')
         : '';
 
       // Due date info

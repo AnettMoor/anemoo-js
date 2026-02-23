@@ -176,9 +176,9 @@ export function renderTaskList(dom, tasks, categories = []) {
     dom.list.innerHTML = tasks
         .map((task) => {
         const tags = task.tags.length
-            ? `<div class="badges">${task.tags
+            ? task.tags
                 .map((tag) => `<span class="badge">#${escapeHtml(tag)}</span>`)
-                .join('')}</div>`
+                .join('')
             : '';
         const dueInDays = daysUntilDue(task.dueDate);
         const dueInLabel = formatDueInLabel(dueInDays);
