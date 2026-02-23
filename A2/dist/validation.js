@@ -65,14 +65,23 @@ function normalizeRecurrenceRule(value) {
         endDate
     };
 }
-function normalizeDependsOn(value) {
+function normalizeDependsOn(value, tasks) {
     if (!value)
         return [];
     if (typeof value === 'string') {
         return value
             .split(',')
-            .map(id => id.trim())
-            .filter(Boolean);
+            .map(item => item.trim())
+            .filter(Boolean)
+            .map(item => {
+            if (tasks && tasks.length > 0) {
+                const foundByTitle = tasks.find(t => t.title.toLowerCase() === item.toLowerCase());
+                if (foundByTitle) {
+                    return foundByTitle.id;
+                }
+            }
+            return item;
+        });
     }
     if (Array.isArray(value)) {
         return value
@@ -82,7 +91,7 @@ function normalizeDependsOn(value) {
     }
     return [];
 }
-export function normalizeTask(input) {
+export function normalizeTask(input, tasks) {
     if (!input || typeof input !== 'object')
         return {};
     const obj = input;
@@ -98,10 +107,10 @@ export function normalizeTask(input) {
         isRecurring: typeof obj.isRecurring === 'boolean' ? obj.isRecurring :
             typeof obj.isRecurring === 'string' ? obj.isRecurring === 'true' : false,
         recurrenceRule: normalizeRecurrenceRule(obj.recurrenceRule),
-        dependsOn: normalizeDependsOn(obj.dependsOn)
+        dependsOn: normalizeDependsOn(obj.dependsOn, tasks)
     };
 }
-export function validateTask(input, options = {}) {
+export function validateTask(input, options = {}, tasks) {
     if (!input || typeof input !== 'object')
         throw new Error('Task must be an object.');
     const obj = input;
@@ -132,7 +141,7 @@ export function validateTask(input, options = {}) {
         if (!recurrenceRule)
             throw new Error('Recurrence rule is required for recurring tasks.');
     }
-    const dependsOn = normalizeDependsOn(obj.dependsOn);
+    const dependsOn = normalizeDependsOn(obj.dependsOn, tasks);
     return {
         id,
         title,

@@ -203,15 +203,15 @@ export function createTaskManager(deps?: { dom?: DomElements; calendar?: Calenda
         recurrenceRule
       };
       
-      const normalized = normalizeTask(formData);
+      const normalized = normalizeTask(formData, allTasks);
       const isEdit = isNonEmptyString(normalized.id);
 
       if (isEdit) {
-        const validated = validateTask(normalized, { allowId: true });
+        const validated = validateTask(normalized, { allowId: true }, allTasks);
         await updateTask(validated);
         renderMessage('success', 'Task updated.', dom);
       } else {
-        const validated = validateTask(normalized, { allowId: false });
+        const validated = validateTask(normalized, { allowId: false }, allTasks);
         await addTask(validated);
         renderMessage('success', 'Task added.', dom);
       }

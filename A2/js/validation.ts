@@ -113,17 +113,29 @@ function normalizeRecurrenceRule(value: unknown): RecurrenceRule | undefined {
 /**
  * Normalize dependsOn array.
  * @param value - Raw dependsOn value
+ * @param tasks - Array of existing tasks for title-to-id lookup
  * @returns Array of task IDs
  */
-function normalizeDependsOn(value: unknown): string[] {
+function normalizeDependsOn(value: unknown, tasks?: Task[]): string[] {
   if (!value) return [];
   
   // If it's a string (from text input), split by comma
   if (typeof value === 'string') {
     return value
       .split(',')
-      .map(id => id.trim())
-      .filter(Boolean);
+      .map(item => item.trim())
+      .filter(Boolean)
+      .map(item => {
+        // If tasks array is provided, try to find by title first
+        if (tasks && tasks.length > 0) {
+          const foundByTitle = tasks.find(t => t.title.toLowerCase() === item.toLowerCase());
+          if (foundByTitle) {
+            return foundByTitle.id;
+          }
+        }
+        // Otherwise, treat as ID (backward compatibility)
+        return item;
+      });
   }
   
   // If it's already an array
@@ -140,9 +152,10 @@ function normalizeDependsOn(value: unknown): string[] {
 /**
  * Normalize raw form input into a task-like object.
  * @param input - Raw form data
+ * @param tasks - Array of existing tasks for title-to-id lookup
  * @returns Normalized task object
  */
-export function normalizeTask(input: unknown): Partial<Task> {
+export function normalizeTask(input: unknown, tasks?: Task[]): Partial<Task> {
   if (!input || typeof input !== 'object') return {};
   
   const obj = input as Record<string, unknown>;
@@ -159,7 +172,7 @@ export function normalizeTask(input: unknown): Partial<Task> {
     isRecurring: typeof obj.isRecurring === 'boolean' ? obj.isRecurring : 
                  typeof obj.isRecurring === 'string' ? obj.isRecurring === 'true' : false,
     recurrenceRule: normalizeRecurrenceRule(obj.recurrenceRule),
-    dependsOn: normalizeDependsOn(obj.dependsOn)
+    dependsOn: normalizeDependsOn(obj.dependsOn, tasks)
   };
 }
 
@@ -167,9 +180,10 @@ export function normalizeTask(input: unknown): Partial<Task> {
  * Validate and normalize a task-like object.
  * @param input - Raw task input
  * @param options - Validation options
+ * @param tasks - Array of existing tasks for title-to-id lookup
  * @returns Validated Task object
  */
-export function validateTask(input: unknown, options: { allowId?: boolean } = {}): Task {
+export function validateTask(input: unknown, options: { allowId?: boolean } = {}, tasks?: Task[]): Task {
   if (!input || typeof input !== 'object') throw new Error('Task must be an object.');
   
   const obj = input as Record<string, unknown>;
@@ -216,7 +230,7 @@ export function validateTask(input: unknown, options: { allowId?: boolean } = {}
   }
 
   // Validate dependsOn
-  const dependsOn = normalizeDependsOn(obj.dependsOn);
+  const dependsOn = normalizeDependsOn(obj.dependsOn, tasks);
 
   return { 
     id, 
