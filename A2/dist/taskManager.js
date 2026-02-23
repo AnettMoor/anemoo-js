@@ -1,6 +1,6 @@
 import { getTasks, saveTasks, addTask, deleteTask, updateTask, getCategories } from './storage.js';
 import { normalizeTask, sanitizeLoadedTasks, validateTask } from './validation.js';
-import { getDom, clearMessage, fillTaskForm, readTaskForm, renderMessage, renderTaskList, resetTaskForm, populateCategorySelect, populateFilterCategorySelect, populateDependsOnSelect, renderStatistics, getSortOptions, getFilterOptions, toggleRecurrenceFields } from './ui.js';
+import { getDom, clearMessage, fillTaskForm, readTaskForm, renderMessage, renderTaskList, resetTaskForm, populateCategorySelect, populateFilterCategorySelect, populateDependsOnSelect, renderStatistics, getSortOptions, getFilterOptions, toggleRecurrenceFields, toggleCustomCategory } from './ui.js';
 import { sortTasks, calculateTaskStatistics } from './utilities.js';
 function isNonEmptyString(value) {
     return typeof value === 'string' && value.trim().length > 0;
@@ -49,8 +49,16 @@ function applyFilters(tasks, filters) {
             return false;
         if (priority && t.priority !== priority)
             return false;
-        if (categoryId && t.categoryId !== categoryId)
-            return false;
+        if (categoryId) {
+            if (categoryId === '__uncategorized__') {
+                if (t.categoryId)
+                    return false;
+            }
+            else {
+                if (t.categoryId !== categoryId)
+                    return false;
+            }
+        }
         if (!taskMatchesQuery(t, search.toLowerCase()))
             return false;
         return true;
@@ -225,6 +233,12 @@ export function createTaskManager(deps) {
             toggleRecurrenceFields(dom, dom.isRecurring.checked);
         }
     }
+    function onCategoryChange() {
+        if (dom.category) {
+            const isCustom = dom.category.value === '__custom__';
+            toggleCustomCategory(dom, isCustom);
+        }
+    }
     function init() {
         const required = [
             dom.form,
@@ -253,6 +267,7 @@ export function createTaskManager(deps) {
         dom.sortDirection?.addEventListener('change', onSortChanged);
         dom.clearFiltersBtn.addEventListener('click', onClearFilters);
         dom.isRecurring?.addEventListener('change', onRecurringChange);
+        dom.category?.addEventListener('change', onCategoryChange);
         resetTaskForm(dom);
         load();
     }

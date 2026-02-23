@@ -11,6 +11,7 @@ export function getDom() {
         dueDate: document.getElementById('dueDate'),
         tags: document.getElementById('tags'),
         category: document.getElementById('category'),
+        categoryCustom: document.getElementById('categoryCustom'),
         isRecurring: document.getElementById('isRecurring'),
         recurrenceFrequency: document.getElementById('recurrenceFrequency'),
         recurrenceInterval: document.getElementById('recurrenceInterval'),
@@ -66,6 +67,10 @@ export function setFormMode(dom, mode) {
     dom.saveBtn.textContent = mode === 'edit' ? 'Update task' : 'Add task';
 }
 export function readTaskForm(dom) {
+    let categoryId = dom.category?.value ?? '';
+    if (categoryId === '__custom__') {
+        categoryId = dom.categoryCustom?.value ?? '';
+    }
     return {
         id: dom.taskId?.value ?? '',
         title: dom.title?.value ?? '',
@@ -74,7 +79,7 @@ export function readTaskForm(dom) {
         priority: dom.priority?.value ?? '',
         dueDate: dom.dueDate?.value ?? '',
         tags: dom.tags?.value ?? '',
-        categoryId: dom.category?.value ?? '',
+        categoryId,
         isRecurring: dom.isRecurring?.checked ?? false,
         recurrenceFrequency: dom.recurrenceFrequency?.value ?? 'weekly',
         recurrenceInterval: dom.recurrenceInterval?.value ? parseInt(dom.recurrenceInterval.value, 10) : 1,
@@ -99,6 +104,10 @@ export function resetTaskForm(dom) {
         dom.tags.value = '';
     if (dom.category)
         dom.category.value = '';
+    if (dom.categoryCustom) {
+        dom.categoryCustom.value = '';
+        dom.categoryCustom.style.display = 'none';
+    }
     if (dom.isRecurring)
         dom.isRecurring.checked = false;
     if (dom.recurrenceFrequency)
@@ -118,6 +127,11 @@ export function toggleRecurrenceFields(dom, show) {
         recurrenceSection.hidden = !show;
     }
 }
+export function toggleCustomCategory(dom, showCustom) {
+    if (dom.categoryCustom) {
+        dom.categoryCustom.style.display = showCustom ? 'block' : 'none';
+    }
+}
 export function fillTaskForm(dom, task) {
     if (dom.taskId)
         dom.taskId.value = task.id;
@@ -133,8 +147,31 @@ export function fillTaskForm(dom, task) {
         dom.dueDate.value = task.dueDate ?? '';
     if (dom.tags)
         dom.tags.value = task.tags.join(', ');
-    if (dom.category)
-        dom.category.value = task.categoryId ?? '';
+    if (dom.category) {
+        const categoryId = task.categoryId ?? '';
+        const presetCategories = ['c_work', 'c_personal', 'c_health', 'c_shopping'];
+        if (presetCategories.includes(categoryId)) {
+            dom.category.value = categoryId;
+            if (dom.categoryCustom) {
+                dom.categoryCustom.value = '';
+                dom.categoryCustom.style.display = 'none';
+            }
+        }
+        else if (categoryId) {
+            dom.category.value = '__custom__';
+            if (dom.categoryCustom) {
+                dom.categoryCustom.value = categoryId;
+                dom.categoryCustom.style.display = 'block';
+            }
+        }
+        else {
+            dom.category.value = '';
+            if (dom.categoryCustom) {
+                dom.categoryCustom.value = '';
+                dom.categoryCustom.style.display = 'none';
+            }
+        }
+    }
     if (dom.isRecurring)
         dom.isRecurring.checked = task.isRecurring ?? false;
     if (task.recurrenceRule) {
@@ -243,8 +280,8 @@ export function populateCategorySelect(_dom, _categories, _selectedId) {
 export function populateFilterCategorySelect(dom, categories) {
     if (!dom.filterCategory)
         return;
-    while (dom.filterCategory.options.length > 1) {
-        dom.filterCategory.remove(1);
+    while (dom.filterCategory.options.length > 2) {
+        dom.filterCategory.remove(2);
     }
     for (const cat of categories) {
         const option = document.createElement('option');

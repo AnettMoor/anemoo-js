@@ -108,7 +108,8 @@ export interface DomElements {
   priority: HTMLSelectElement | null;
   dueDate: HTMLInputElement | null;
   tags: HTMLInputElement | null;
-  category: HTMLInputElement | null;
+  category: HTMLSelectElement | null;
+  categoryCustom: HTMLInputElement | null;
   isRecurring: HTMLInputElement | null;
   recurrenceFrequency: HTMLSelectElement | null;
   recurrenceInterval: HTMLInputElement | null;

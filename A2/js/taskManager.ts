@@ -20,7 +20,8 @@ import {
   renderStatistics,
   getSortOptions,
   getFilterOptions,
-  toggleRecurrenceFields
+  toggleRecurrenceFields,
+  toggleCustomCategory
 } from './ui.js';
 import { 
   sortTasks, 
@@ -103,7 +104,21 @@ function applyFilters(
   return tasks.filter((t) => {
     if (status && t.status !== status) return false;
     if (priority && t.priority !== priority) return false;
-    if (categoryId && t.categoryId !== categoryId) return false;
+    
+    // Category filter logic:
+    // - Empty string ("") = "All" - show all tasks
+    // - "__uncategorized__" = show only tasks without a category
+    // - Any other value = show only tasks with that specific category ID
+    if (categoryId) {
+      if (categoryId === '__uncategorized__') {
+        // Show only tasks without a category
+        if (t.categoryId) return false;
+      } else {
+        // Show only tasks with the selected category
+        if (t.categoryId !== categoryId) return false;
+      }
+    }
+    
     if (!taskMatchesQuery(t, search.toLowerCase())) return false;
     return true;
   });
@@ -360,6 +375,16 @@ export function createTaskManager(deps?: { dom?: DomElements; calendar?: Calenda
   }
 
   /**
+   * Handle category dropdown change.
+   */
+  function onCategoryChange(): void {
+    if (dom.category) {
+      const isCustom = dom.category.value === '__custom__';
+      toggleCustomCategory(dom, isCustom);
+    }
+  }
+
+  /**
    * Initialize the task manager.
    */
   function init(): void {
@@ -403,6 +428,9 @@ export function createTaskManager(deps?: { dom?: DomElements; calendar?: Calenda
     
     // Recurring checkbox
     dom.isRecurring?.addEventListener('change', onRecurringChange);
+    
+    // Category dropdown
+    dom.category?.addEventListener('change', onCategoryChange);
 
     // Initial form state
     resetTaskForm(dom);

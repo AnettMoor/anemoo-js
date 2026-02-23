@@ -92,7 +92,17 @@
           <div class="row">
             <label>
               Category
-              <input id="category" name="category" type="text" placeholder="e.g. Work, Personal" />
+              <div class="categorySelectWrapper">
+                <select id="category" name="category">
+                  <option value="">None</option>
+                  <option value="c_work">Work</option>
+                  <option value="c_personal">Personal</option>
+                  <option value="c_health">Health</option>
+                  <option value="c_shopping">Shopping</option>
+                  <option value="__custom__">Custom...</option>
+                </select>
+                <input id="categoryCustom" name="categoryCustom" type="text" placeholder="Enter custom category" style="display: none;" />
+              </div>
             </label>
 
             <label>
@@ -241,6 +251,7 @@
             Filter category
             <select id="filterCategory">
               <option value="">All</option>
+              <option value="__uncategorized__">Uncategorized</option>
             </select>
           </label>
         </div>

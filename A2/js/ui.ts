@@ -29,7 +29,8 @@ export function getDom(): DomElements {
     priority: document.getElementById('priority') as HTMLSelectElement | null,
     dueDate: document.getElementById('dueDate') as HTMLInputElement | null,
     tags: document.getElementById('tags') as HTMLInputElement | null,
-    category: document.getElementById('category') as HTMLInputElement | null,
+    category: document.getElementById('category') as HTMLSelectElement | null,
+    categoryCustom: document.getElementById('categoryCustom') as HTMLInputElement | null,
     isRecurring: document.getElementById('isRecurring') as HTMLInputElement | null,
     recurrenceFrequency: document.getElementById('recurrenceFrequency') as HTMLSelectElement | null,
     recurrenceInterval: document.getElementById('recurrenceInterval') as HTMLInputElement | null,
@@ -108,6 +109,12 @@ export function setFormMode(dom: DomElements, mode: 'create' | 'edit'): void {
  * @returns Form data object
  */
 export function readTaskForm(dom: DomElements): Record<string, unknown> {
+  // Handle category: if "__custom__" is selected, use the custom input value
+  let categoryId = dom.category?.value ?? '';
+  if (categoryId === '__custom__') {
+    categoryId = dom.categoryCustom?.value ?? '';
+  }
+  
   return {
     id: dom.taskId?.value ?? '',
     title: dom.title?.value ?? '',
@@ -116,7 +123,7 @@ export function readTaskForm(dom: DomElements): Record<string, unknown> {
     priority: dom.priority?.value ?? '',
     dueDate: dom.dueDate?.value ?? '',
     tags: dom.tags?.value ?? '',
-    categoryId: dom.category?.value ?? '',
+    categoryId,
     isRecurring: dom.isRecurring?.checked ?? false,
     recurrenceFrequency: dom.recurrenceFrequency?.value ?? 'weekly',
     recurrenceInterval: dom.recurrenceInterval?.value ? parseInt(dom.recurrenceInterval.value, 10) : 1,
@@ -138,6 +145,10 @@ export function resetTaskForm(dom: DomElements): void {
   if (dom.dueDate) dom.dueDate.value = '';
   if (dom.tags) dom.tags.value = '';
   if (dom.category) dom.category.value = '';
+  if (dom.categoryCustom) {
+    dom.categoryCustom.value = '';
+    dom.categoryCustom.style.display = 'none';
+  }
   if (dom.isRecurring) dom.isRecurring.checked = false;
   if (dom.recurrenceFrequency) dom.recurrenceFrequency.value = 'weekly';
   if (dom.recurrenceInterval) dom.recurrenceInterval.value = '1';
@@ -163,6 +174,17 @@ export function toggleRecurrenceFields(dom: DomElements, show: boolean): void {
 }
 
 /**
+ * Toggle custom category input visibility based on select value.
+ * @param dom - DOM elements object
+ * @param showCustom - Whether to show custom input
+ */
+export function toggleCustomCategory(dom: DomElements, showCustom: boolean): void {
+  if (dom.categoryCustom) {
+    dom.categoryCustom.style.display = showCustom ? 'block' : 'none';
+  }
+}
+
+/**
  * Fill form with task data for editing.
  * @param dom - DOM elements object
  * @param task - Task to edit
@@ -175,7 +197,34 @@ export function fillTaskForm(dom: DomElements, task: Task): void {
   if (dom.priority) dom.priority.value = task.priority;
   if (dom.dueDate) dom.dueDate.value = task.dueDate ?? '';
   if (dom.tags) dom.tags.value = task.tags.join(', ');
-  if (dom.category) dom.category.value = task.categoryId ?? '';
+  
+  // Handle category - check if it's a preset category or custom
+  if (dom.category) {
+    const categoryId = task.categoryId ?? '';
+    const presetCategories = ['c_work', 'c_personal', 'c_health', 'c_shopping'];
+    
+    if (presetCategories.includes(categoryId)) {
+      dom.category.value = categoryId;
+      if (dom.categoryCustom) {
+        dom.categoryCustom.value = '';
+        dom.categoryCustom.style.display = 'none';
+      }
+    } else if (categoryId) {
+      // Custom category
+      dom.category.value = '__custom__';
+      if (dom.categoryCustom) {
+        dom.categoryCustom.value = categoryId;
+        dom.categoryCustom.style.display = 'block';
+      }
+    } else {
+      dom.category.value = '';
+      if (dom.categoryCustom) {
+        dom.categoryCustom.value = '';
+        dom.categoryCustom.style.display = 'none';
+      }
+    }
+  }
+  
   if (dom.isRecurring) dom.isRecurring.checked = task.isRecurring ?? false;
   
   if (task.recurrenceRule) {
@@ -328,9 +377,9 @@ export function populateCategorySelect(
 export function populateFilterCategorySelect(dom: DomElements, categories: Category[]): void {
   if (!dom.filterCategory) return;
   
-  // Clear existing options except first
-  while (dom.filterCategory.options.length > 1) {
-    dom.filterCategory.remove(1);
+  // Clear existing options except first two (All and Uncategorized)
+  while (dom.filterCategory.options.length > 2) {
+    dom.filterCategory.remove(2);
   }
   
   // Add category options
