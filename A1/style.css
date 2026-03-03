@@ -280,6 +280,7 @@ button.secondary {
   color: var(--muted);
   font-size: 13px;
   line-height: 1.35;
+  word-break: break-word;
 }
 
 .dueIn {
