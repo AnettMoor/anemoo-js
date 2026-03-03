@@ -51,6 +51,7 @@ function normalizeDateQuery(q: string): string | null {
     const yyyy = iso[1];
     const mm = iso[2].padStart(2, '0');
     const dd = iso[3].padStart(2, '0');
+    // Backticks are "extended functionality" quotes - allow to embed variables and expressions into a string by wrapping them in ${…}
     return `${dd}-${mm}-${yyyy}`;
   }
 
@@ -170,6 +171,7 @@ export function createTaskManager(deps?: { dom?: DomElements; calendar?: Calenda
         await saveTasks(sanitized);
       }
 
+      //prevent crashes, storage is automatically cleaned for next load
       allTasks = sanitized;
       
       // Load categories
@@ -213,7 +215,7 @@ export function createTaskManager(deps?: { dom?: DomElements; calendar?: Calenda
       }
       
       const formData = {
-        ...rawForm,
+        ...rawForm, // ... expand an object or array into individual elements
         isRecurring,
         recurrenceRule
       };
@@ -439,5 +441,6 @@ export function createTaskManager(deps?: { dom?: DomElements; calendar?: Calenda
     load();
   }
 
+  // call init, create and return object with methods
   return { init, load, render };
 }

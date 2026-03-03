@@ -4,23 +4,27 @@
 */
 
 'use strict'; // eliminates js silent errors by changing them to throw errors
+// Helps to avoid bugs caused by typos or forgotten let, const, or var.
 
 // describes the shape of the task object
 /** @typedef {{id:string,title:string,description:string,status:string,priority:string,dueDate:string|null,tags:string[]}} Task */
 
 /**
- * Parse a DD-MM-YYYY string into a local Date at midnight.
+ * Parse a DD-MM-YYYY string into a local Date object at midnight.
  * @param {string|null|undefined} s
  * @returns {Date|null}
  */
+// converts format for display
 function parseDDMMYYYYToLocalDate(s) {
   if (typeof s !== 'string') return null;
-  const m = /^\s*(\d{2})-(\d{2})-(\d{4})\s*$/.exec(s);
+  const m = /^\s*(\d{2})-(\d{2})-(\d{4})\s*$/.exec(s); // converts DD-MM-YYYY into js Date object
   if (!m) return null;
   const dd = Number(m[1]);
   const mm = Number(m[2]);
   const yyyy = Number(m[3]);
-  const d = new Date(yyyy, mm - 1, dd);
+  const d = new Date(yyyy, mm - 1, dd); // the date object (js dates start at 0, jan=0)
+  // month correctness check, js allows impossible dates. new Date(2024, 1, 30)	
+  // Feb 30 doesn't exist → becomes March 1, 2024 = false, if invalid return null
   if (d.getFullYear() !== yyyy || d.getMonth() !== mm - 1 || d.getDate() !== dd) return null;
   return d;
 }
@@ -34,14 +38,15 @@ function parseDDMMYYYYToLocalDate(s) {
  * @param {Date} [now]
  * @returns {number|null}
  */
+// export = makes fn available to other files in the project
 export function daysUntilDue(dueDate, now = new Date()) {
-  const due = parseDDMMYYYYToLocalDate(dueDate);
-  if (!due) return null;
+  const due = parseDDMMYYYYToLocalDate(dueDate); // convert string into date object
+  if (!due) return null; // if parsin failed return null, invalid input
 
   // Compare by local date (midnight) to avoid time-of-day and DST issues.
   const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-  const msPerDay = 24 * 60 * 60 * 1000;
-  return Math.round((due.getTime() - today.getTime()) / msPerDay);
+  const msPerDay = 24 * 60 * 60 * 1000; // milliseconds in one day
+  return Math.round((due.getTime() - today.getTime()) / msPerDay); // calculate the time diff (days)
 }
 
 /**
@@ -57,6 +62,7 @@ export function formatDueInLabel(days) {
   return `Overdue by ${Math.abs(days)} days`;
 }
 
+// retrieves references to all form and ui elements (inputs, buttons, list containers, calendar elements)
 export function getDom() {
   const el = {
     message: /** @type {HTMLDivElement|null} */ (document.getElementById('message')),
@@ -92,6 +98,7 @@ export function getDom() {
   return el;
 }
 
+// displays error/success messages
 /** @param {'error'|'success'|''} type @param {string} text @param {{message: HTMLElement|null}} dom */
 export function renderMessage(type, text, dom) {
   if (!dom.message) return; // if element is missing return
@@ -101,6 +108,7 @@ export function renderMessage(type, text, dom) {
   dom.message.textContent = text; // set message text
 }
 
+// hides and clears error messages
 /** @param {{message: HTMLElement|null}} dom */
 export function clearMessage(dom) {
   if (!dom.message) return;
@@ -120,7 +128,7 @@ export function setFormMode(dom, mode) {
  * Read raw task-like values from the form.
  * @param {ReturnType<typeof getDom>} dom
  */
-// TASK OBJECT
+// CREATE THE TASK OBJECT
 export function readTaskForm(dom) {
   return {
     id: dom.taskId?.value ?? '',
@@ -224,7 +232,7 @@ export function renderTaskList(dom, tasks) {
         ? `<div><strong>Description:</strong> ${escapeHtml(t.description)}</div>`
         : '';
 
-      // show the task
+      // show/display the task (convert each task object into an html)
       return `
           <article class="task" data-id="${escapeHtml(t.id)}">
             <div class="taskTop">

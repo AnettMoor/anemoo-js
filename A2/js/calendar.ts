@@ -88,6 +88,7 @@ function parseDDMMYYYY(s: string): Date | null {
   const month = Number(match[2]);
   const year = Number(match[3]);
   
+  //isFinite converts its argument to a number and returns true if it's a regular number, not NaN/Infinity/-Infinity
   if (!Number.isFinite(year) || !Number.isFinite(month) || !Number.isFinite(day)) return null;
   
   const date = new Date(year, month - 1, day);
@@ -106,7 +107,7 @@ function getSelectedDateFromInput(dueDateInput: HTMLInputElement): Date | null {
 
   // Back-compat: try parsing ISO format
   const ms = Date.parse(raw);
-  if (!Number.isNaN(ms)) {
+  if (!Number.isNaN(ms)) { //isNAN converts its argument to a number and then tests it for being NaN
     const d = new Date(ms);
     return new Date(d.getFullYear(), d.getMonth(), d.getDate());
   }
@@ -285,7 +286,7 @@ export function initCalendar(dom: CalendarDomElements): CalendarApi {
   function onDocumentPointerDown(e: PointerEvent): void {
     if (dom.calendarPopover.hidden) return;
     
-    const target = e.target as Node | null;
+    const target = e.target as Node | null; // see if click was on a target or outside
     if (!target) return;
     
     if (!dom.dueDatePicker.contains(target)) close();

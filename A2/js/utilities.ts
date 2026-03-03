@@ -1,6 +1,6 @@
 /*
   utilities.ts
-  Purpose: Generic utility functions for the Task Manager application.
+  Purpose: Generic utility functions for the Task Manager application. (A1 was in ui)
 */
 
 import type { Task, Priority, TaskStatistics, SortField, SortDirection, Category, Status } from './types.js';

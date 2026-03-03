@@ -58,9 +58,9 @@ export async function updateTask(task) {
     const tasks = await getTasks(); // load current tasks
     const idx = tasks.findIndex((t) => t && t.id === task.id); // find index of the task with matching id
     if (idx === -1) throw new Error('Task not found.');
-    tasks[idx] = { ...tasks[idx], ...task }; // merge update into existing task, fields in new task overrite the stored
-    await saveTasks(tasks);
-    return tasks[idx];
+    tasks[idx] = { ...tasks[idx], ...task }; // update the task with new values (keep old values for fields that are not provided)
+    await saveTasks(tasks); // save back to storage
+    return tasks[idx]; // return the updated task
   } catch (err) {
     console.error('Storage updateTask failed:', err);
     throw err instanceof Error ? err : new Error('Could not update task.');

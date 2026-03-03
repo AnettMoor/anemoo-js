@@ -2,8 +2,10 @@
   types.ts
   Purpose: Type definitions for the Task Manager application.
 */
+//defines awll data shapes, decares dom element references.Easy to make changes in one place only.
+//avoid circular imports, make domain models easier to find, easier debug + changes
 
-// Task status options
+// Task status options, task can only be one of these 3 string values
 export type Status = 'todo' | 'in-progress' | 'done';
 
 // Task priority levels
@@ -14,9 +16,9 @@ export type RecurrenceFrequency = 'daily' | 'weekly' | 'monthly';
 
 // Recurrence rule for recurring tasks
 export interface RecurrenceRule {
-  frequency: RecurrenceFrequency;
+  frequency: RecurrenceFrequency; //daily/weekly/monthly
   interval: number;
-  endDate?: string;
+  endDate?: string; //optional enddate for recurrence
 }
 
 // Main Task interface with all properties
@@ -35,6 +37,7 @@ export interface Task {
 }
 
 // Category interface for organizing tasks
+// data structure for task categories
 export interface Category {
   id: string;
   name: string;
@@ -42,7 +45,7 @@ export interface Category {
   defaultPriority?: Priority;
 }
 
-// Task statistics interface
+// Task statistics interface, for the statistics dashboard
 export interface TaskStatistics {
   total: number;
   completed: number;
@@ -70,7 +73,7 @@ export interface TaskFormData {
 
 // Validation result
 export interface ValidationResult {
-  valid: boolean;
+  valid: boolean; // did validation pass? yes/no
   errors: string[];
 }
 
@@ -98,6 +101,7 @@ export interface CalendarViewState {
 }
 
 // DOM Elements interface
+// DOM elements come from HTML and get casted to typescript, just the types
 export interface DomElements {
   message: HTMLDivElement | null;
   form: HTMLFormElement | null;
@@ -146,37 +150,39 @@ export interface DomElements {
 
 // Storage API
 export interface StorageApi {
-  getTasks(): Promise<Task[]>;
+  getTasks(): Promise<Task[]>; // load all tasks from storage, kui promise täidatud siis minnakse edasi
   saveTasks(tasks: Task[]): Promise<void>;
   addTask(task: Task): Promise<Task>;
   updateTask(task: Task): Promise<Task>;
-  deleteTask(id: string): Promise<void>;
+  deleteTask(id: string): Promise<void>; // delete task by id
   getCategories(): Promise<Category[]>;
   saveCategories(categories: Category[]): Promise<void>;
 }
 
 // Task Manager API
+//interface for the main task manager module
 export interface TaskManagerApi {
-  init(): void;
-  load(): Promise<void>;
-  render(): void;
+  init(): void; //initialize manager
+  load(): Promise<void>; //load tasks from storage
+  render(): void; //render task list to dom
 }
 
 // Calendar API
 export interface CalendarApi {
-  syncViewToInput(): void;
+  syncViewToInput(): void; //sync caendar view to input field
   open(): void;
   close(): void;
 }
 
-// Application dependencies
+// Application dependencies, dependency injection container
+// The shape of the appdependecies object, not an actual object, blueprint for the object
 export interface AppDependencies {
-  dom: DomElements;
-  calendar?: CalendarApi;
-  storage?: StorageApi;
+  dom: DomElements; // required DOM elements
+  calendar?: CalendarApi; // optional calendar component
+  storage?: StorageApi; // optional storage (has defaults)
 }
 
-// Constants
+// Constants, arrays of valid values
 export const STATUSES: Status[] = ['todo', 'in-progress', 'done'];
 export const PRIORITIES: Priority[] = ['low', 'medium', 'high'];
 export const RECURRENCE_FREQUENCIES: RecurrenceFrequency[] = ['daily', 'weekly', 'monthly'];

@@ -63,16 +63,16 @@ function normalizeTags(value: unknown): string[] {
   // If already an array
   if (Array.isArray(value)) {
     return value
-      .filter((t): t is string => typeof t === 'string')
-      .map((t) => t.trim())
-      .filter(Boolean);
+      .filter((t): t is string => typeof t === 'string') //keep only strings
+      .map((t) => t.trim()) //trim whitespace
+      .filter(Boolean); //remove empties(falsy)
   }
   
   // If string, split by comma
   if (typeof value === 'string') {
     return value
       .split(',')
-      .map((t) => t.trim())
+      .map((t) => t.trim()) //remove whitespace
       .filter(Boolean);
   }
   
@@ -87,6 +87,7 @@ function normalizeTags(value: unknown): string[] {
 function normalizeRecurrenceRule(value: unknown): RecurrenceRule | undefined {
   if (!value || typeof value !== 'object') return undefined;
   
+  //partial = all properties of a type are optional, ok with being undefined
   const rule = value as Partial<RecurrenceRule>;
   
   if (!rule.frequency) return undefined;

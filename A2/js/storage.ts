@@ -34,7 +34,7 @@ export async function getTasks(): Promise<Task[]> {
 }
 
 /**
- * Save all tasks to storage.
+ * Save all tasks to storage. as json.
  * @param tasks - Array of tasks to save
  */
 export async function saveTasks(tasks: Task[]): Promise<void> {
@@ -73,7 +73,7 @@ export async function updateTask(task: Task): Promise<Task> {
     const tasks = await getTasks();
     const idx = tasks.findIndex((t) => t && t.id === task.id);
     if (idx === -1) throw new Error('Task not found.');
-    
+    //update the task with new values (keep old values for fields that are not provided)
     tasks[idx] = { ...tasks[idx], ...task };
     await saveTasks(tasks);
     return tasks[idx];
@@ -168,7 +168,7 @@ export async function updateCategory(category: Category): Promise<Category> {
     const idx = categories.findIndex((c) => c && c.id === category.id);
     if (idx === -1) throw new Error('Category not found.');
     
-    categories[idx] = { ...categories[idx], ...category };
+    categories[idx] = { ...categories[idx], ...category }; // update the categories with new values (keep old values for fields that are not provided)
     await saveCategories(categories);
     return categories[idx];
   } catch (err) {

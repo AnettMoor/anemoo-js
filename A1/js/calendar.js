@@ -5,6 +5,7 @@
 
 'use strict';
 
+// day of the week abbrevations for calendar header
 const DOW = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 
 /** @param {unknown} value */
@@ -20,10 +21,12 @@ function formatDateDDMMYYYY(d) {
   return `${day}-${m}-${y}`;
 }
 
+// returns the first day of the given month
 function startOfMonth(d) {
   return new Date(d.getFullYear(), d.getMonth(), 1);
 }
 
+// previous/next month buttons of the calendar
 function addMonths(d, delta) {
   return new Date(d.getFullYear(), d.getMonth() + delta, 1);
 }
@@ -34,14 +37,17 @@ function mondayIndex(date) {
   return (js + 6) % 7;
 }
 
+// comapres if two dates have the same year, month, day
 function sameYMD(a, b) {
   return a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate();
 }
 
+// nt may 2026
 function monthTitle(d) {
   return d.toLocaleString(undefined, { month: 'long', year: 'numeric' });
 }
 
+// parses dd-mm-yyyy string to Date object with validation
 function parseDDMMYYYY(s) {
   if (!isNonEmptyString(s)) return null;
   const m = /^\s*(\d{2})-(\d{2})-(\d{4})\s*$/.exec(s);
@@ -59,6 +65,7 @@ function parseDDMMYYYY(s) {
  * @param {HTMLInputElement} dueDateInput
  * @returns {Date|null}
  */
+// reads date from input field, tries dd-mm-yyyy then iso format
 function getSelectedDateFromInput(dueDateInput) {
   const raw = (dueDateInput.value || '').trim();
   const dmy = parseDDMMYYYY(raw);
@@ -205,13 +212,17 @@ export function initCalendar(dom) {
   }
 
   function onGridClick(e) {
+    // get dom element that was clicked
     const target = /** @type {HTMLElement|null} */ (e.target);
     if (!target) return;
+    // find the nearest ancestor (or the element itself) that has a data-date attribute
     const cell = target.closest('[data-date]');
-    if (!cell) return;
+    // handle clicks on empty areas of the calendar
+    if (!cell) return; // if clicked element is not inside a cell data-date = exit early
+    // extract the date value from data-date attribute
     const ymd = cell.getAttribute('data-date');
-    if (!ymd) return;
-    setDueDate(ymd);
+    if (!ymd) return; // if attribute exists but is empty, exit early
+    setDueDate(ymd); //update the tasks due date
   }
 
   function onGridKeydown(e) {
@@ -227,10 +238,12 @@ export function initCalendar(dom) {
     }
   }
 
+  // close calendar if click is outside of the calendar
   function onDocumentPointerDown(e) {
     if (dom.calendarPopover.hidden) return; // if calendar is already hidden, do nothing
+    // extract the DOM element that triggered the pointer event
     const t = /** @type {Node|null} */ (e.target);
-    if (!t) return;
+    if (!t) return; // if there is no target element, exit early
     if (!dom.dueDatePicker.contains(t)) close(); // if click is NOT inside calendar area, close it
   }
 
@@ -251,41 +264,53 @@ export function initCalendar(dom) {
 
   syncViewToInput();
 
+  // when user clicks calendar icon button - syncs calendar view to match input
+  // opens/closes calendar popover
   dom.dueDateBtn.addEventListener('click', () => {
     syncViewToInput();
     toggle();
   });
 
+  // when user clicks into date input field => open calendar popover
   dom.dueDateInput.addEventListener('focus', onDueDateFocus);
+  // when user types in date field => updates calendar view if valid date typed
   dom.dueDateInput.addEventListener('input', onDueDateInput);
 
+  // when user clicks <  => go to previous month
   dom.calPrev.addEventListener('click', () => {
     viewDate = addMonths(viewDate, -1);
     const selected = getSelectedDateFromInput(dom.dueDateInput);
     renderCalendar({ calTitle: dom.calTitle, calGrid: dom.calGrid, viewDate, selectedDate: selected });
   });
 
+  // when user clicks >  => go to next month
   dom.calNext.addEventListener('click', () => {
     viewDate = addMonths(viewDate, 1);
     const selected = getSelectedDateFromInput(dom.dueDateInput);
     renderCalendar({ calTitle: dom.calTitle, calGrid: dom.calGrid, viewDate, selectedDate: selected });
   });
 
+  // when user click today button => select todays date, set it in input field, close calendar
   dom.calToday.addEventListener('click', () => {
     const now = new Date();
     setDueDate(formatDateDDMMYYYY(now));
   });
 
+  // when user clicks clear button => clear the input field, close calendar
   dom.calClear.addEventListener('click', () => {
     dom.dueDateInput.value = '';
-    dom.onChange?.('');
+    dom.onChange?.(''); // when user selects a new date or clears the date, tell the rest of the app that the date changed
     close();
   });
 
+  // when user clicks a day in the calendar => select the date, update input field, close calendar
   dom.calGrid.addEventListener('click', onGridClick);
+  // when user navigates calendar with keyboard, enter or space selects the focused day
   dom.calGrid.addEventListener('keydown', onGridKeydown);
 
+  // when user clicks anywhere outside the calendar => close calendar popover
   document.addEventListener('pointerdown', onDocumentPointerDown);
+  // when user presses escape key => close calendar
   document.addEventListener('keydown', (e) => {
     if (e.key === 'Escape') close();
   });
@@ -294,9 +319,12 @@ export function initCalendar(dom) {
   const selected = getSelectedDateFromInput(dom.dueDateInput);
   renderCalendar({ calTitle: dom.calTitle, calGrid: dom.calGrid, viewDate, selectedDate: selected });
 
+  // return api object with 3 functions that other code can use to control the calendar
+  // these functions let external code control the calendar without access to its internal variables
+  // used to init calendar
   return {
-    syncViewToInput,
-    open,
-    close,
+    syncViewToInput, // sync calendar view to match the date in the input field
+    open, // opens the calendar popover
+    close, // closes the calendar popover
   };
 }

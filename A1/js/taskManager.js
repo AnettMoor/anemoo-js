@@ -171,7 +171,7 @@ export function createTaskManager(deps) {
   }
 
   async function onListClick(e) {
-    //  Gets the click target; if missing, stop.
+    // Gets the click target; if missing, stop.
     const target = /** @type {HTMLElement|null} */ (e.target);
     if (!target) return;
 

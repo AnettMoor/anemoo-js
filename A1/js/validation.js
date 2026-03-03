@@ -8,9 +8,11 @@
 // describing the expected task
 /** @typedef {{id:string,title:string,description:string,status:string,priority:string,dueDate:string|null,tags:string[]}} Task */
 
+// task constants
 export const Statuses = /** @type {const} */ (['todo', 'in-progress', 'done']);
 export const Priorities = /** @type {const} */ (['low', 'medium', 'high']);
 
+// checks if value is empty string or not. True/false
 /** @param {unknown} value */
 function isNonEmptyString(value) {
   return typeof value === 'string' && value.trim().length > 0;
@@ -27,6 +29,7 @@ export function createId() {
  * Returns normalized string (trimmed) or null.
  * @param {unknown} value
  */
+// validates input, throws errors to reject bad data
 function normalizeDueDate(value) {
   if (value == null) return null;
   if (typeof value !== 'string') throw new Error('Due date must be a string.');
@@ -49,6 +52,7 @@ function normalizeDueDate(value) {
   return s;
 }
 
+// tag formatting
 /** @param {unknown} value */
 function normalizeTags(value) {
   if (value == null) return [];
@@ -75,7 +79,7 @@ function normalizeTags(value) {
  * (Does not validate; use validateTask.)
  * @param {unknown} input
  */
-// trim and cast etc
+// trim and cast etc + provide defaults for missing fields (empty str '')
 export function normalizeTask(input) {
   if (!input || typeof input !== 'object') return /** @type {any} */ ({});
   // @ts-ignore
@@ -94,7 +98,7 @@ export function normalizeTask(input) {
 
 /**
  * Validate and normalize a task-like object.
- * @param {unknown} input
+ * @param {unknown} input // typescript doesnt know what properties it has
  * @param {{ allowId?: boolean }} [opts]
  * @returns {Task}
  */
@@ -104,6 +108,8 @@ export function validateTask(input, opts = {}) {
   // @ts-ignore
   const obj = input;
 
+  // opts = create new task vs update a task. if allowid = true =>(no id provided) new task
+  // when editing a task. allowid = false => task id stays the same
   const id = opts.allowId && isNonEmptyString(obj.id) ? obj.id.trim() : createId();
 
   if (!isNonEmptyString(obj.title)) throw new Error('Title is required.');
@@ -122,6 +128,8 @@ export function validateTask(input, opts = {}) {
   const dueDate = normalizeDueDate(obj.dueDate);
   const tags = normalizeTags(obj.tags);
 
+  // return task object
+  // {} creates new js object
   return { id, title, description, status, priority, dueDate, tags };
 }
 
@@ -130,14 +138,15 @@ export function validateTask(input, opts = {}) {
  * @param {unknown} raw
  * @returns {Task[]}
  */
+// raw = data loaded from storage
 export function sanitizeLoadedTasks(raw) {
   if (!Array.isArray(raw)) return [];
   /** @type {Task[]} */
   const out = [];
-  for (const item of raw) {
+  for (const item of raw) { // loop through each item
     try {
-      const t = validateTask(item, { allowId: true });
-      out.push(t);
+      const t = validateTask(item, { allowId: true }); // try to validate it
+      out.push(t); // if valid => add to output array
     } catch {
       // Drop malformed tasks.
     }

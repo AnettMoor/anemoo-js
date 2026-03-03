@@ -26,6 +26,7 @@ const calendarElements = [
   dom.dueDatePicker
 ];
 
+// wire dowm if everything exists
 if (calendarElements.every(el => el !== null)) {
   calendarApi = initCalendar({
     dueDateInput: dom.dueDate!,

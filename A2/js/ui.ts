@@ -3,6 +3,7 @@
   Purpose: DOM references, message rendering, and task form helpers with TypeScript types.
 */
 
+// import type definitions from types.ts for type checking
 import type { Task, Category, Status, Priority, DomElements, SortField, SortDirection, TaskStatistics } from './types.js';
 import { 
   escapeHtml, 
@@ -18,14 +19,16 @@ import {
  * Get DOM element references.
  * @returns DomElements object with all element references
  */
+// get all DOM element references
+// "as" = cast to ensure element type
 export function getDom(): DomElements {
   return {
-    message: document.getElementById('message') as HTMLDivElement | null,
+    message: document.getElementById('message') as HTMLDivElement | null, //conteiners, sections, msg box
     form: document.getElementById('taskForm') as HTMLFormElement | null,
-    taskId: document.getElementById('taskId') as HTMLInputElement | null,
+    taskId: document.getElementById('taskId') as HTMLInputElement | null, //text fields, checkboxes
     title: document.getElementById('title') as HTMLInputElement | null,
-    description: document.getElementById('description') as HTMLTextAreaElement | null,
-    status: document.getElementById('status') as HTMLSelectElement | null,
+    description: document.getElementById('description') as HTMLTextAreaElement | null, //multi line text input
+    status: document.getElementById('status') as HTMLSelectElement | null, //dropdowns
     priority: document.getElementById('priority') as HTMLSelectElement | null,
     dueDate: document.getElementById('dueDate') as HTMLInputElement | null,
     tags: document.getElementById('tags') as HTMLInputElement | null,
@@ -36,7 +39,7 @@ export function getDom(): DomElements {
     recurrenceInterval: document.getElementById('recurrenceInterval') as HTMLInputElement | null,
     recurrenceEndDate: document.getElementById('recurrenceEndDate') as HTMLInputElement | null,
     dependsOn: document.getElementById('dependsOn') as HTMLInputElement | null,
-    saveBtn: document.getElementById('saveBtn') as HTMLButtonElement | null,
+    saveBtn: document.getElementById('saveBtn') as HTMLButtonElement | null, //buttons
     resetBtn: document.getElementById('resetBtn') as HTMLButtonElement | null,
     list: document.getElementById('taskList') as HTMLDivElement | null,
     countPill: document.getElementById('countPill') as HTMLDivElement | null,
@@ -48,10 +51,10 @@ export function getDom(): DomElements {
     sortDirection: document.getElementById('sortDirection') as HTMLSelectElement | null,
     clearFiltersBtn: document.getElementById('clearFiltersBtn') as HTMLButtonElement | null,
     statsSection: document.getElementById('statsSection') as HTMLDivElement | null,
-    statsTotal: document.getElementById('statsTotal') as HTMLSpanElement | null,
+    statsTotal: document.getElementById('statsTotal') as HTMLSpanElement | null, //inline text, stats display
     statsCompleted: document.getElementById('statsCompleted') as HTMLSpanElement | null,
     statsOverdue: document.getElementById('statsOverdue') as HTMLSpanElement | null,
-    statsByPriority: document.getElementById('statsByPriority') as HTMLUListElement | null,
+    statsByPriority: document.getElementById('statsByPriority') as HTMLUListElement | null, // unordered lists
     statsByCategory: document.getElementById('statsByCategory') as HTMLUListElement | null,
     // Calendar elements
     dueDateBtn: document.getElementById('dueDateBtn') as HTMLButtonElement | null,
@@ -67,7 +70,7 @@ export function getDom(): DomElements {
 }
 
 /**
- * Render a message to the UI.
+ * Render a message to the UI. error/success message
  * @param type - Message type ('error', 'success', or empty)
  * @param text - Message text
  * @param dom - DOM elements object
@@ -76,9 +79,9 @@ export function renderMessage(type: 'error' | 'success' | '', text: string, dom:
   if (!dom.message) return;
   
   dom.message.hidden = false;
-  dom.message.classList.remove('error', 'success');
-  if (type) dom.message.classList.add(type);
-  dom.message.textContent = text;
+  dom.message.classList.remove('error', 'success'); //clear previous styling
+  if (type) dom.message.classList.add(type); //add class if provided
+  dom.message.textContent = text; //set msg text
 }
 
 /**
@@ -108,13 +111,16 @@ export function setFormMode(dom: DomElements, mode: 'create' | 'edit'): void {
  * @param dom - DOM elements object
  * @returns Form data object
  */
+// fn returns an object where all keys are strings and all values are unknown
 export function readTaskForm(dom: DomElements): Record<string, unknown> {
   // Handle category: if "__custom__" is selected, use the custom input value
+  // custom categories
   let categoryId = dom.category?.value ?? '';
   if (categoryId === '__custom__') {
     categoryId = dom.categoryCustom?.value ?? '';
   }
-  
+  // build an object conataining all form values
+  // returns unchecked boxes as false
   return {
     id: dom.taskId?.value ?? '',
     title: dom.title?.value ?? '',
@@ -128,6 +134,7 @@ export function readTaskForm(dom: DomElements): Record<string, unknown> {
     recurrenceFrequency: dom.recurrenceFrequency?.value ?? 'weekly',
     recurrenceInterval: dom.recurrenceInterval?.value ? parseInt(dom.recurrenceInterval.value, 10) : 1,
     recurrenceEndDate: dom.recurrenceEndDate?.value ?? '',
+    // converts "depends on" string => array
     dependsOn: dom.dependsOn?.value ? [dom.dependsOn.value] : []
   };
 }
@@ -190,19 +197,21 @@ export function toggleCustomCategory(dom: DomElements, showCustom: boolean): voi
  * @param task - Task to edit
  */
 export function fillTaskForm(dom: DomElements, task: Task): void {
+  // check if element exist before using it = prevent runtime errors
   if (dom.taskId) dom.taskId.value = task.id;
   if (dom.title) dom.title.value = task.title;
   if (dom.description) dom.description.value = task.description;
   if (dom.status) dom.status.value = task.status;
   if (dom.priority) dom.priority.value = task.priority;
   if (dom.dueDate) dom.dueDate.value = task.dueDate ?? '';
-  if (dom.tags) dom.tags.value = task.tags.join(', ');
+  if (dom.tags) dom.tags.value = task.tags.join(', '); // convert array of tags into a single comma seperated string for txt input
   
   // Handle category - check if it's a preset category or custom
   if (dom.category) {
     const categoryId = task.categoryId ?? '';
     const presetCategories = ['c_work', 'c_personal', 'c_health', 'c_shopping'];
     
+    // preset categories
     if (presetCategories.includes(categoryId)) {
       dom.category.value = categoryId;
       if (dom.categoryCustom) {
@@ -216,6 +225,7 @@ export function fillTaskForm(dom: DomElements, task: Task): void {
         dom.categoryCustom.value = categoryId;
         dom.categoryCustom.style.display = 'block';
       }
+      // if not category = clear the select and hide+clear custom input
     } else {
       dom.category.value = '';
       if (dom.categoryCustom) {
@@ -225,8 +235,10 @@ export function fillTaskForm(dom: DomElements, task: Task): void {
     }
   }
   
+  // if reoccuring checkbox exists, check its state
   if (dom.isRecurring) dom.isRecurring.checked = task.isRecurring ?? false;
   
+  // if reccurancerule exists: populate recurrence frequency, interval, and end date from that rule.
   if (task.recurrenceRule) {
     if (dom.recurrenceFrequency) dom.recurrenceFrequency.value = task.recurrenceRule.frequency;
     if (dom.recurrenceInterval) dom.recurrenceInterval.value = String(task.recurrenceRule.interval);
@@ -239,8 +251,8 @@ export function fillTaskForm(dom: DomElements, task: Task): void {
   
   // Set dependsOn (single select for now)
   if (dom.dependsOn && task.dependsOn && task.dependsOn.length > 0) {
-    dom.dependsOn.value = task.dependsOn[0];
-  } else if (dom.dependsOn) {
+    dom.dependsOn.value = task.dependsOn[0]; // select the first dependency
+  } else if (dom.dependsOn) { // if no dependecies-leave blank
     dom.dependsOn.value = '';
   }
   
@@ -249,6 +261,7 @@ export function fillTaskForm(dom: DomElements, task: Task): void {
   
   setFormMode(dom, 'edit');
   
+  // scroll to top after editing
   window.scrollTo({ top: 0, behavior: 'smooth' });
 }
 
@@ -356,7 +369,7 @@ export function renderTaskList(dom: DomElements, tasks: Task[], categories: Cate
 }
 
 /**
- * Populate category select options.
+ * Populate category select options. FOR DROPDOWN
  * @param dom - DOM elements object
  * @param categories - Array of categories
  * @param selectedId - Optional selected category ID
@@ -370,7 +383,7 @@ export function populateCategorySelect(
 }
 
 /**
- * Populate filter category select.
+ * Populate filter category select. CATEGORY DROPDOWN with available categories
  * @param dom - DOM elements object
  * @param categories - Array of categories
  */
@@ -384,10 +397,12 @@ export function populateFilterCategorySelect(dom: DomElements, categories: Categ
   
   // Add category options
   for (const cat of categories) {
-    const option = document.createElement('option');
+    const option = document.createElement('option'); //create new option element
     option.value = cat.id;
+    //style the option visually
     option.textContent = cat.name;
     option.style.color = cat.color;
+    //insert the new option into the select
     dom.filterCategory.appendChild(option);
   }
 }
@@ -407,7 +422,7 @@ export function populateDependsOnSelect(
 }
 
 /**
- * Update statistics display.
+ * Update statistics display (dashboard).
  * @param dom - DOM elements object
  * @param stats - Task statistics
  * @param categories - Array of categories

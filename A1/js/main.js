@@ -1,6 +1,7 @@
 /*
   main.js
   Purpose: App entry point; wires DOM, calendar, and task manager.
+  the starting point where everything connects
 */
 
 'use strict';
@@ -26,6 +27,7 @@ if (
   dom.dueDatePicker
 ) {
   // assign values to calendar
+  // single object with multiple properties
   calendarApi = initCalendar({
     dueDateInput: dom.dueDate,
     dueDateBtn: dom.dueDateBtn,
