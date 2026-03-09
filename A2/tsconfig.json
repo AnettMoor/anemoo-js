@@ -1,45 +1,45 @@
 {
   "compilerOptions": {
     /* Language and Environment */
-    "target": "ES2022",
-    "lib": ["ES2022", "DOM", "DOM.Iterable"],
-    "module": "ES2022",
-    "moduleResolution": "bundler",
+    "target": "ES2022", //specify which js version ts should compile to
+    "lib": ["ES2022", "DOM", "DOM.Iterable"], // defines which type definitions are included. nt dom:types for browser document window
+    "module": "ES2022", //compiled importide formaat
+    "moduleResolution": "bundler", //tells ts how to find imported files, "Resolve modules the same way modern bundlers do (Vite, Webpack, Rollup, esbuild)."
 
     /* JavaScript Support */
-    "allowJs": true,
-    "checkJs": false,
+    "allowJs": true, //allow js files inside project
+    "checkJs": false, //controls whether typescript type-checks js files
 
     /* Emit - compile to JavaScript for browser execution */
-    "noEmit": false,
-    "outDir": "./dist",
-    "rootDir": "./js",
-    "declaration": false,
-    "removeComments": true,
+    "noEmit": false, //false=ts will output js
+    "outDir": "./dist", //output dir for js fules
+    "rootDir": "./js", //root dir for input ts source files
+    "declaration": false, //disables generation of .d.ts type definition files [used for libraries]
+    "removeComments": true, //remove comments from compiled output
 
     /* Strict Type-Checking Options */
-    "strict": true,
-    "strictNullChecks": true,
-    "strictFunctionTypes": true,
-    "strictBindCallApply": true,
-    "strictPropertyInitialization": true,
-    "noImplicitThis": true,
-    "useUnknownInCatchVariables": true,
-
+    "strict": true, //strict type checking
+    "strictNullChecks": true, //treat nyll and undefined a seperate types, avoid nullpointer crash
+    "strictFunctionTypes": true, //ensures function parameter types are checked safely
+    "strictBindCallApply": true, //imprve type safety for: bind, call, apply
+    "strictPropertyInitialization": true, // ensures class properties are initialized:: name: string = ""
+    "noImplicitThis": true, //catches bugs where functions forget to return a value
+    "useUnknownInCatchVariables": true, // try carch variable type any => unknown
+ 
     /* Additional Checks */
-    "noUnusedLocals": false,
-    "noUnusedParameters": false,
-    "noImplicitReturns": true,
-    "noFallthroughCasesInSwitch": true,
-    "noUncheckedIndexedAccess": false,
+    "noUnusedLocals": false, //ts will not give error if a variable is declared and never used
+    "noUnusedParameters": false, //ts will not complain if a fn parameter is unused
+    "noImplicitReturns": true, // ts checks that every code path returns a value
+    "noFallthroughCasesInSwitch": true, //adds breaks after every case
+    "noUncheckedIndexedAccess": false, //do not assume that indexed values can be undefined==x: number
 
     /* Module Resolution */
-    "resolveJsonModule": true,
-    "esModuleInterop": true,
-    "allowSyntheticDefaultImports": true,
-    "forceConsistentCasingInFileNames": true,
-    "isolatedModules": true
+    "resolveJsonModule": true, //allow json file imports directly
+    "esModuleInterop": true, //makes imports easier: import express from "express";
+    "allowSyntheticDefaultImports": true, //allow default imports even if the module doesnt actually export default == import React from "react";
+    "forceConsistentCasingInFileNames": true, //file names much match exact capitalization
+    "isolatedModules": true //each file must be able to compile independently
   },
-  "include": ["js/**/*"],
-  "exclude": ["node_modules", "dist"]
+  "include": ["js/**/*"], //ts will compile all files inside js folder and subfolders
+  "exclude": ["node_modules", "dist"] //ts will ignore these folders (will not compile these)
 }
