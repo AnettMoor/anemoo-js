@@ -226,9 +226,16 @@ export function renderTaskList(dom, tasks, categories = []) {
         const desc = task.description
             ? `<div><strong>Description:</strong> ${escapeHtml(task.description)}</div>`
             : '';
-        const category = task.categoryId && categoryMap.has(task.categoryId)
-            ? `<span class="badge" style="background-color: ${categoryMap.get(task.categoryId)?.color}20; border-color: ${categoryMap.get(task.categoryId)?.color}">${escapeHtml(categoryMap.get(task.categoryId)?.name ?? '')}</span>`
-            : '';
+        let category = '';
+        if (task.categoryId) {
+            if (categoryMap.has(task.categoryId)) {
+                const cat = categoryMap.get(task.categoryId);
+                category = `<span class="badge" style="background-color: ${cat.color}20; border-color: ${cat.color}">${escapeHtml(cat.name)}</span>`;
+            }
+            else {
+                category = `<span class="badge">${escapeHtml(task.categoryId)}</span>`;
+            }
+        }
         const recurring = task.isRecurring
             ? `<span class="badge">🔄 Recurring</span>`
             : '';

@@ -1,4 +1,5 @@
-import { getTasks, saveTasks, addTask, deleteTask, updateTask, getCategories } from './storage.js';
+import { CATEGORIES } from './types.js';
+import { getTasks, saveTasks, addTask, deleteTask, updateTask } from './storage.js';
 import { normalizeTask, sanitizeLoadedTasks, validateTask } from './validation.js';
 import { getDom, clearMessage, fillTaskForm, readTaskForm, renderMessage, renderTaskList, resetTaskForm, populateCategorySelect, populateFilterCategorySelect, populateDependsOnSelect, renderStatistics, getSortOptions, getFilterOptions, toggleRecurrenceFields, toggleCustomCategory } from './ui.js';
 import { sortTasks, calculateTaskStatistics } from './utilities.js';
@@ -87,7 +88,7 @@ export function createTaskManager(deps) {
                 await saveTasks(sanitized);
             }
             allTasks = sanitized;
-            allCategories = await getCategories();
+            allCategories = CATEGORIES;
             populateCategorySelect(dom, allCategories);
             populateFilterCategorySelect(dom, allCategories);
             render();

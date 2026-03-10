@@ -152,13 +152,11 @@ export interface DomElements {
 
 // Storage API
 export interface StorageApi {
-  getTasks(): Promise<Task[]>; // load all tasks from storage, kui promise täidatud siis minnakse edasi
-  saveTasks(tasks: Task[]): Promise<void>; //an array containing task objects, method returns a promise that resolves to void
+  getTasks(): Promise<Task[]>;
+  saveTasks(tasks: Task[]): Promise<void>;
   addTask(task: Task): Promise<Task>;
   updateTask(task: Task): Promise<Task>;
-  deleteTask(id: string): Promise<void>; // delete task by id
-  getCategories(): Promise<Category[]>;
-  saveCategories(categories: Category[]): Promise<void>;
+  deleteTask(id: string): Promise<void>;
 }
 
 // Task Manager API
@@ -189,6 +187,13 @@ export const STATUSES: Status[] = ['todo', 'in-progress', 'done'];
 export const PRIORITIES: Priority[] = ['low', 'medium', 'high'];
 export const RECURRENCE_FREQUENCIES: RecurrenceFrequency[] = ['daily', 'weekly', 'monthly'];
 
-// Storage keys
+// Hardcoded categories (like priority - no storage needed)
+export const CATEGORIES: Category[] = [
+  { id: 'c_work', name: 'Work', color: '#4f6fa8', defaultPriority: 'high' },
+  { id: 'c_personal', name: 'Personal', color: '#a24a74', defaultPriority: 'medium' },
+  { id: 'c_health', name: 'Health', color: '#2dd4bf', defaultPriority: 'high' },
+  { id: 'c_shopping', name: 'Shopping', color: '#f59e0b', defaultPriority: 'low' }
+];
+
+// Storage key
 export const STORAGE_KEY_TASKS = 'task-manager.tasks.v2';
-export const STORAGE_KEY_CATEGORIES = 'task-manager.categories.v1';

@@ -4,7 +4,8 @@
 */
 
 import type { Task, Category, Status, Priority, SortField, SortDirection, TaskStatistics, DomElements, CalendarApi } from './types.js';
-import { getTasks, saveTasks, addTask, deleteTask, updateTask, getCategories } from './storage.js';
+import { CATEGORIES } from './types.js';
+import { getTasks, saveTasks, addTask, deleteTask, updateTask } from './storage.js';
 import { normalizeTask, sanitizeLoadedTasks, validateTask } from './validation.js';
 import { 
   getDom, 
@@ -175,7 +176,7 @@ export function createTaskManager(deps?: { dom?: DomElements; calendar?: Calenda
       allTasks = sanitized;
       
       // Load categories
-      allCategories = await getCategories();
+      allCategories = CATEGORIES;
       
       // Populate category selects
       populateCategorySelect(dom, allCategories);

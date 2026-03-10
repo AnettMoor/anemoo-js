@@ -310,10 +310,18 @@ export function renderTaskList(dom: DomElements, tasks: Task[], categories: Cate
         ? `<div><strong>Description:</strong> ${escapeHtml(task.description)}</div>`
         : '';
 
-      // Category display
-      const category = task.categoryId && categoryMap.has(task.categoryId)
-        ? `<span class="badge" style="background-color: ${categoryMap.get(task.categoryId)?.color}20; border-color: ${categoryMap.get(task.categoryId)?.color}">${escapeHtml(categoryMap.get(task.categoryId)?.name ?? '')}</span>`
-        : '';
+      // Category display - handle both predefined and custom categories
+      let category = '';
+      if (task.categoryId) {
+        if (categoryMap.has(task.categoryId)) {
+          // Predefined category
+          const cat = categoryMap.get(task.categoryId)!;
+          category = `<span class="badge" style="background-color: ${cat.color}20; border-color: ${cat.color}">${escapeHtml(cat.name)}</span>`;
+        } else {
+          // Custom category (not in predefined list) - display with default styling
+          category = `<span class="badge">${escapeHtml(task.categoryId)}</span>`;
+        }
+      }
 
       // Recurring indicator
       const recurring = task.isRecurring
