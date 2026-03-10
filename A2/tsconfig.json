@@ -1,4 +1,5 @@
 {
+  // TS to JS compiler. Customise the behavior of the compiler
   "compilerOptions": {
     /* Language and Environment */
     "target": "ES2022", //specify which js version ts should compile to

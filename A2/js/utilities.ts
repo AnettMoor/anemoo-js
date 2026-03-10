@@ -12,7 +12,7 @@ import type { Task, Priority, TaskStatistics, SortField, SortDirection, Category
  * @param value - Value to match
  * @returns Filtered array
  */
-export function filterByProperty<T, K extends keyof T>(
+export function filterByProperty<T, K extends keyof T>( //k must be a valid key of t
   items: T[],
   key: K,
   value: T[K]
@@ -34,7 +34,7 @@ export function filterByArrayProperty<T, K extends keyof T>(
 ): T[] {
   return items.filter((item) => {
     const prop = item[key];
-    if (Array.isArray(prop)) {
+    if (Array.isArray(prop)) { //check if property is in array
       return prop.includes(value);
     }
     return false;

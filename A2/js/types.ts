@@ -2,14 +2,16 @@
   types.ts
   Purpose: Type definitions for the Task Manager application.
 */
-//defines awll data shapes, decares dom element references.Easy to make changes in one place only.
+//defines all data shapes, decares dom element references.Easy to make changes in one place only.
 //avoid circular imports, make domain models easier to find, easier debug + changes
+
+//export - makes the type available to other files so they can import it
 
 // Task status options, task can only be one of these 3 string values
 export type Status = 'todo' | 'in-progress' | 'done';
 
 // Task priority levels
-export type Priority = 'low' | 'medium' | 'high';
+export type Priority = 'low' | 'medium' | 'high'; // creates an union type with 3 string values. Any variable of type Priority must be one of these 3 values.
 
 // Recurrence frequency options
 export type RecurrenceFrequency = 'daily' | 'weekly' | 'monthly';
@@ -17,7 +19,7 @@ export type RecurrenceFrequency = 'daily' | 'weekly' | 'monthly';
 // Recurrence rule for recurring tasks
 export interface RecurrenceRule {
   frequency: RecurrenceFrequency; //daily/weekly/monthly
-  interval: number;
+  interval: number; //number=represents all number types:int+float+double
   endDate?: string; //optional enddate for recurrence
 }
 
@@ -39,10 +41,10 @@ export interface Task {
 // Category interface for organizing tasks
 // data structure for task categories
 export interface Category {
-  id: string;
-  name: string;
-  color: string;
-  defaultPriority?: Priority;
+  id: string; //required proprety id, must be a string
+  name: string; //required proprety name, must be a string
+  color: string; //required proprety id, must be a string
+  defaultPriority?: Priority; //optional property, if provided must be type of Priority  ('low' | 'medium' | 'high')
 }
 
 // Task statistics interface, for the statistics dashboard
@@ -50,7 +52,7 @@ export interface TaskStatistics {
   total: number;
   completed: number;
   overdue: number;
-  byPriority: Record<Priority, number>;
+  byPriority: Record<Priority, number>; //record-utility type used to describe an object with specific key and value types
   byCategory: Record<string, number>;
 }
 
@@ -103,8 +105,8 @@ export interface CalendarViewState {
 // DOM Elements interface
 // DOM elements come from HTML and get casted to typescript, just the types
 export interface DomElements {
-  message: HTMLDivElement | null;
-  form: HTMLFormElement | null;
+  message: HTMLDivElement | null; //union type
+  form: HTMLFormElement | null; //null is allowed bcs we will check it later
   taskId: HTMLInputElement | null;
   title: HTMLInputElement | null;
   description: HTMLTextAreaElement | null;
@@ -151,7 +153,7 @@ export interface DomElements {
 // Storage API
 export interface StorageApi {
   getTasks(): Promise<Task[]>; // load all tasks from storage, kui promise täidatud siis minnakse edasi
-  saveTasks(tasks: Task[]): Promise<void>;
+  saveTasks(tasks: Task[]): Promise<void>; //an array containing task objects, method returns a promise that resolves to void
   addTask(task: Task): Promise<Task>;
   updateTask(task: Task): Promise<Task>;
   deleteTask(id: string): Promise<void>; // delete task by id

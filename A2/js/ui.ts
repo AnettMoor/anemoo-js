@@ -76,7 +76,7 @@ export function getDom(): DomElements {
  * @param dom - DOM elements object
  */
 export function renderMessage(type: 'error' | 'success' | '', text: string, dom: DomElements): void {
-  if (!dom.message) return;
+  if (!dom.message) return; //checks for null
   
   dom.message.hidden = false;
   dom.message.classList.remove('error', 'success'); //clear previous styling

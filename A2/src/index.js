@@ -1,4 +1,4 @@
-// src/index.js
+// src/index.js entry point for webpack [currently deactivated, using "./dist/main.js"]
 
 console.log("Webpack app started");
 
