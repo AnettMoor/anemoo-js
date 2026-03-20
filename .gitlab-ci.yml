@@ -1,11 +1,8 @@
-stages:
-  - deploy
-
 deploy:
   stage: deploy
   only:
     - main
   tags:
-    - shared
+    - first
   script:
     - docker compose -p javascript todo projects --build --remove-orphans --detach
