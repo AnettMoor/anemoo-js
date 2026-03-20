@@ -13,7 +13,7 @@ import { STORAGE_KEY_TASKS } from './types.js';
 export async function getTasks(): Promise<Task[]> {
   try {
     const raw = localStorage.getItem(STORAGE_KEY_TASKS);
-    if (!raw) return [];
+    if (!raw) return []; 
     
     const parsed = JSON.parse(raw);
     if (!Array.isArray(parsed)) return [];

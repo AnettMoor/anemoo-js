@@ -5,6 +5,7 @@
 
 import type { CalendarApi } from './types.js';
 
+// interface specific to the calendar module
 interface CalendarDomElements {
   dueDateInput: HTMLInputElement;
   dueDateBtn: HTMLButtonElement;
@@ -296,8 +297,8 @@ export function initCalendar(dom: CalendarDomElements): CalendarApi {
    * Handle due date focus.
    */
   function onDueDateFocus(): void {
-    syncViewToInput();
-    open();
+    syncViewToInput(); //read the current value from the input field and update the calendar view
+    open(); //reveal the calendar popover and render the calendar grid
   }
 
   /**
@@ -327,7 +328,7 @@ export function initCalendar(dom: CalendarDomElements): CalendarApi {
     toggle();
   });
 
-  dom.dueDateInput.addEventListener('focus', onDueDateFocus);
+  dom.dueDateInput.addEventListener('focus', onDueDateFocus); //focus=event type
   dom.dueDateInput.addEventListener('input', onDueDateInput);
 
   dom.calPrev.addEventListener('click', () => {
@@ -368,7 +369,7 @@ export function initCalendar(dom: CalendarDomElements): CalendarApi {
 
   document.addEventListener('pointerdown', onDocumentPointerDown);
   document.addEventListener('keydown', (e: KeyboardEvent) => {
-    if (e.key === 'Escape') close();
+    if (e.key === 'Escape') close(); //close calendar when escape is pressed
   });
 
   // Initial render

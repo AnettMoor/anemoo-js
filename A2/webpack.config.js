@@ -1,4 +1,8 @@
 // webpack.config.js (ESM)
+// tell webpack how to bundle and serve project
+//tells webpack where app starts, where to put bundled file, how to run dev server
+
+//bundle = projects proccesed code - for browser to load them efficiently
 import path from "path";
 import { fileURLToPath } from "url";
 

@@ -25,7 +25,7 @@
     "strictBindCallApply": true, //imprve type safety for: bind, call, apply
     "strictPropertyInitialization": true, // ensures class properties are initialized:: name: string = ""
     "noImplicitThis": true, //catches bugs where functions forget to return a value
-    "useUnknownInCatchVariables": true, // try carch variable type any => unknown
+    "useUnknownInCatchVariables": true, // try catch variable type any => unknown
  
     /* Additional Checks */
     "noUnusedLocals": false, //ts will not give error if a variable is declared and never used

@@ -59,14 +59,14 @@ function normalizeDateQuery(q: string): string | null {
   // DD[-./]MM[-./]YYYY convert to expected
   const dmy = s.match(/^(\d{1,2})[\-./](\d{1,2})[\-./](\d{4})$/);
   if (dmy) {
-    const dd = dmy[1].padStart(2, '0');
+    const dd = dmy[1].padStart(2, '0'); //pad the beginning of a string until it matches len (2. pad with '0')
     const mm = dmy[2].padStart(2, '0');
     const yyyy = dmy[3];
     return `${dd}-${mm}-${yyyy}`;
   }
 
   // DDMMYYYY convert to expected
-  const compact = s.match(/^(\d{2})(\d{2})(\d{4})$/);
+  const compact = s.match(/^(\d{2})(\d{2})(\d{4})$/); // format without dashes etc
   if (compact) {
     const dd = compact[1];
     const mm = compact[2];
