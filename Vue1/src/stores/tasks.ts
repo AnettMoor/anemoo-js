@@ -1,0 +1,215 @@
+import { defineStore } from 'pinia';
+import { ref, computed } from 'vue';
+import { api } from '@/services';
+import type { TodoTask, TodoTaskCreate, TodoCategory, TodoCategoryCreate, TodoCategoryEdit, TodoPriority } from '@/types';
+
+export const useTaskStore = defineStore('tasks', () => {
+  // State
+  const tasks = ref<TodoTask[]>([]);
+  const categories = ref<TodoCategory[]>([]);
+  const priorities = ref<TodoPriority[]>([]);
+  const loading = ref(false);
+  const error = ref<string | null>(null);
+
+  // Getters
+  const activeTasks = computed(() => tasks.value.filter(t => !t.isArchived));
+  const completedTasks = computed(() => tasks.value.filter(t => t.isCompleted));
+  const pendingTasks = computed(() => tasks.value.filter(t => !t.isCompleted));
+  
+  const tasksByCategory = computed(() => {
+    const grouped: Record<string, TodoTask[]> = {};
+    categories.value.forEach(cat => {
+      grouped[cat.id] = tasks.value.filter(t => t.todoCategoryId === cat.id);
+    });
+    return grouped;
+  });
+
+  // Task Actions
+  async function fetchTasks(): Promise<void> {
+    loading.value = true;
+    error.value = null;
+    
+    try {
+      tasks.value = await api.getTodoTasks();
+    } catch (e) {
+      error.value = e instanceof Error ? e.message : 'Failed to fetch tasks';
+    } finally {
+      loading.value = false;
+    }
+  }
+
+  async function createTask(task: TodoTaskCreate): Promise<TodoTask | null> {
+    loading.value = true;
+    error.value = null;
+    
+    try {
+      const created = await api.createTodoTask(task);
+      tasks.value.push(created);
+      return created;
+    } catch (e) {
+      error.value = e instanceof Error ? e.message : 'Failed to create task';
+      return null;
+    } finally {
+      loading.value = false;
+    }
+  }
+
+  async function updateTask(id: string, task: TodoTaskCreate): Promise<TodoTask | null> {
+    loading.value = true;
+    error.value = null;
+    
+    try {
+      const updated = await api.updateTodoTask(id, task);
+      const index = tasks.value.findIndex(t => t.id === id);
+      if (index !== -1) {
+        tasks.value[index] = updated;
+      }
+      return updated;
+    } catch (e) {
+      error.value = e instanceof Error ? e.message : 'Failed to update task';
+      return null;
+    } finally {
+      loading.value = false;
+    }
+  }
+
+  async function deleteTask(id: string): Promise<boolean> {
+    loading.value = true;
+    error.value = null;
+    
+    try {
+      await api.deleteTodoTask(id);
+      tasks.value = tasks.value.filter(t => t.id !== id);
+      return true;
+    } catch (e) {
+      error.value = e instanceof Error ? e.message : 'Failed to delete task';
+      return false;
+    } finally {
+      loading.value = false;
+    }
+  }
+
+  async function toggleTaskComplete(id: string): Promise<void> {
+    const task = tasks.value.find(t => t.id === id);
+    if (task) {
+      await updateTask(id, { ...task, isCompleted: !task.isCompleted });
+    }
+  }
+
+  // Category Actions
+  async function fetchCategories(): Promise<void> {
+    loading.value = true;
+    error.value = null;
+    
+    try {
+      categories.value = await api.getTodoCategories();
+    } catch (e) {
+      error.value = e instanceof Error ? e.message : 'Failed to fetch categories';
+    } finally {
+      loading.value = false;
+    }
+  }
+
+  async function createCategory(category: TodoCategoryCreate): Promise<TodoCategory | null> {
+    loading.value = true;
+    error.value = null;
+    
+    try {
+      const created = await api.createTodoCategory(category);
+      categories.value.push(created);
+      return created;
+    } catch (e) {
+      error.value = e instanceof Error ? e.message : 'Failed to create category';
+      return null;
+    } finally {
+      loading.value = false;
+    }
+  }
+
+  async function updateCategory(id: string, category: TodoCategoryEdit): Promise<TodoCategory | null> {
+    loading.value = true;
+    error.value = null;
+    
+    try {
+      const updated = await api.updateTodoCategory(id, category);
+      const index = categories.value.findIndex(c => c.id === id);
+      if (index !== -1) {
+        categories.value[index] = updated;
+      }
+      return updated;
+    } catch (e) {
+      error.value = e instanceof Error ? e.message : 'Failed to update category';
+      return null;
+    } finally {
+      loading.value = false;
+    }
+  }
+
+  async function deleteCategory(id: string): Promise<boolean> {
+    loading.value = true;
+    error.value = null;
+    
+    try {
+      await api.deleteTodoCategory(id);
+      categories.value = categories.value.filter(c => c.id !== id);
+      return true;
+    } catch (e) {
+      error.value = e instanceof Error ? e.message : 'Failed to delete category';
+      return false;
+    } finally {
+      loading.value = false;
+    }
+  }
+
+  // Priority Actions
+  async function fetchPriorities(): Promise<void> {
+    loading.value = true;
+    error.value = null;
+    
+    try {
+      priorities.value = await api.getTodoPriorities();
+    } catch (e) {
+      error.value = e instanceof Error ? e.message : 'Failed to fetch priorities';
+    } finally {
+      loading.value = false;
+    }
+  }
+
+  // Initialize all data
+  async function initialize(): Promise<void> {
+    await Promise.all([
+      fetchTasks(),
+      fetchCategories(),
+      fetchPriorities(),
+    ]);
+  }
+
+  return {
+    // State
+    tasks,
+    categories,
+    priorities,
+    loading,
+    error,
+    // Getters
+    activeTasks,
+    completedTasks,
+    pendingTasks,
+    tasksByCategory,
+    // Task Actions
+    fetchTasks,
+    createTask,
+    updateTask,
+    deleteTask,
+    toggleTaskComplete,
+    // Category Actions
+    fetchCategories,
+    createCategory,
+    updateCategory,
+    deleteCategory,
+    // Priority Actions
+    fetchPriorities,
+    // Initialize
+    initialize,
+  };
+});
