@@ -23,15 +23,20 @@ const API_BASE = `/api/v${API_VERSION}`;
  * Base URL: /api/v1
  */
 class ApiService {
-  private getAuthHeaders(): HeadersInit {
+  private getHeaders(): HeadersInit {
     const token = localStorage.getItem('jwt_token');
     const headers: HeadersInit = {
       'Content-Type': 'application/json',
+      'Accept': 'application/json',
     };
     if (token) {
       headers['Authorization'] = `Bearer ${token}`;
     }
     return headers;
+  }
+
+  private getAuthHeaders(): HeadersInit {
+    return this.getHeaders();
   }
 
   private async handleResponse<T>(response: Response): Promise<T> {
@@ -61,7 +66,7 @@ class ApiService {
   async login(credentials: Login): Promise<JwtResponse> {
     const response = await fetch(`${API_BASE}/Account/Login`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: this.getHeaders(),
       body: JSON.stringify(credentials),
     });
     return this.handleResponse<JwtResponse>(response);
@@ -71,12 +76,41 @@ class ApiService {
    * POST /api/v{version}/Account/Register
    */
   async register(data: Register): Promise<Message> {
+    console.log('Register request:', JSON.stringify(data));
+    
     const response = await fetch(`${API_BASE}/Account/Register`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: this.getHeaders(),
       body: JSON.stringify(data),
     });
-    return this.handleResponse<Message>(response);
+    
+    console.log('Register response status:', response.status);
+    console.log('Register response statusText:', response.statusText);
+    console.log('Register response headers:', Object.fromEntries(response.headers.entries()));
+    const responseText = await response.text();
+    console.log('Register response body length:', responseText.length);
+    console.log('Register response body:', responseText);
+    
+    if (!response.ok) {
+      // Try to parse as JSON even on error
+      try {
+        const errorData = JSON.parse(responseText);
+        throw new Error(errorData.detail || errorData.title || JSON.stringify(errorData));
+      } catch (parseErr) {
+        throw new Error(responseText || `HTTP ${response.status}: ${response.statusText}`);
+      }
+    }
+    
+    // Handle empty responses (204 No Content)
+    if (response.status === 204) {
+      return { messages: [] } as Message;
+    }
+    
+    if (!responseText) {
+      return { messages: ['Registration successful'] } as Message;
+    }
+    
+    return JSON.parse(responseText) as Message;
   }
 
   /**
@@ -85,7 +119,7 @@ class ApiService {
   async refreshToken(model: RefreshTokenModel): Promise<JwtResponse> {
     const response = await fetch(`${API_BASE}/Account/RefreshToken`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: this.getHeaders(),
       body: JSON.stringify(model),
     });
     return this.handleResponse<JwtResponse>(response);
