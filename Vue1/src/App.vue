@@ -1,9 +1,15 @@
 <script setup lang="ts">
-import { RouterView } from 'vue-router';
+import { RouterView, useRouter } from 'vue-router';
 import { useAuthStore } from '@/stores';
 import '@/assets/css/main.css';
 
 const authStore = useAuthStore();
+const router = useRouter();
+
+const handleLogout = () => {
+  authStore.logout();
+  router.push('/login');
+};
 </script>
 
 <template>
@@ -27,7 +33,7 @@ const authStore = useAuthStore();
           <span class="nav-icon">⚡</span> Priorities
         </router-link>
       </div>
-      <button @click="authStore.logout()" class="logout-btn">
+      <button @click="handleLogout" class="logout-btn">
         <span>🚪</span> Logout
       </button>
     </nav>
