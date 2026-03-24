@@ -4,6 +4,21 @@ import { api } from '@/services'; //api service instance for making http request
 //import typescript definitions for type safety
 import type { Login, Register, JwtResponse, RefreshTokenModel } from '@/types';
 
+// Helper to check if token is expired
+function isTokenExpired(token: string): boolean {
+  try {
+    const parts = token.split('.');
+    if (parts.length < 2) return true;
+    const part = parts[1];
+    if (!part) return true;
+    const payload = JSON.parse(atob(part));
+    // exp is in seconds, Date.now() is in milliseconds
+    return payload.exp * 1000 < Date.now();
+  } catch {
+    return true; // If we can't parse, consider it expired
+  }
+}
+
 //create and export pinia store named auth
 export const useAuthStore = defineStore('auth', () => {
   //STATE
@@ -15,7 +30,11 @@ export const useAuthStore = defineStore('auth', () => {
   const error = ref<string | null>(null);
 
   //GETTERS
-  const isAuthenticated = computed(() => !!user.value?.token); //true if user has token
+  const isAuthenticated = computed(() => {
+    if (!user.value?.token) return false;
+    // Also check if token is not expired
+    return !isTokenExpired(user.value.token);
+  }); //true if user has valid token
   const firstName = computed(() => user.value?.firstName ?? ''); //users first name or empty
   const lastName = computed(() => user.value?.lastName ?? ''); //users last name or empty
 
@@ -101,14 +120,19 @@ export const useAuthStore = defineStore('auth', () => {
     
     //if tokens found = restore user session
     if (token && refreshToken) {
-      // For simplicity, we just check if token exists
-      // In production, you'd validate/decode the JWT
-      user.value = {
-        token,
-        refreshToken,
-        firstName: localStorage.getItem('firstName') || '',
-        lastName: localStorage.getItem('lastName') || '',
-      };
+      // Check if token is not expired before restoring
+      if (!isTokenExpired(token)) {
+        user.value = {
+          token,
+          refreshToken,
+          firstName: localStorage.getItem('firstName') || '',
+          lastName: localStorage.getItem('lastName') || '',
+        };
+      } else {
+        // Token expired, clear it
+        localStorage.removeItem('jwt_token');
+        localStorage.removeItem('refresh_token');
+      }
     }
   }
 
