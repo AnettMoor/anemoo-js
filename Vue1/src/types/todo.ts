@@ -65,20 +65,6 @@ export interface TodoPriorityCreate {
   tag?: string;
 }
 
-// ListItem Types - App.Domain.ApiKey.SimpleList
-
-export interface ListItem {
-  id: string;
-  description: string;
-  completed: boolean;
-}
-
-export interface ListItemCreate {
-  id?: string;
-  description: string;
-  completed?: boolean;
-}
-
 // Message Type
 
 export interface Message {

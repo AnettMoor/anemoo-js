@@ -8,7 +8,6 @@ import RegisterView from '@/views/RegisterView.vue';
 import TasksView from '@/views/TasksView.vue';
 import CategoriesView from '@/views/CategoriesView.vue';
 import PrioritiesView from '@/views/PrioritiesView.vue';
-import ListItemsView from '@/views/ListItemsView.vue';
 
 const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
@@ -48,12 +47,7 @@ const router = createRouter({
       component: PrioritiesView,
       meta: { requiresAuth: true },
     },
-    {
-      path: '/list',
-      name: 'list',
-      component: ListItemsView,
-      meta: { requiresAuth: true },
-    },
+
   ],
 });
 

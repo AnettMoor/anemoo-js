@@ -10,8 +10,6 @@ import type {
   TodoCategoryEdit,
   TodoPriority,
   TodoPriorityCreate,
-  ListItem,
-  ListItemCreate,
   Message,
 } from '@/types';
 
@@ -123,65 +121,6 @@ class ApiService {
       body: JSON.stringify(model),
     });
     return this.handleResponse<JwtResponse>(response);
-  }
-
-  // ==================== ListItems ====================
-
-  /**
-   * GET /api/v{version}/ListItems
-   */
-  async getListItems(): Promise<ListItem[]> {
-    const response = await fetch(`${API_BASE}/ListItems`, {
-      method: 'GET',
-      headers: this.getAuthHeaders(),
-    });
-    return this.handleResponse<ListItem[]>(response);
-  }
-
-  /**
-   * POST /api/v{version}/ListItems
-   */
-  async createListItem(item: ListItemCreate): Promise<ListItem> {
-    const response = await fetch(`${API_BASE}/ListItems`, {
-      method: 'POST',
-      headers: this.getAuthHeaders(),
-      body: JSON.stringify(item),
-    });
-    return this.handleResponse<ListItem>(response);
-  }
-
-  /**
-   * GET /api/v{version}/ListItems/{id}
-   */
-  async getListItem(id: string): Promise<ListItem> {
-    const response = await fetch(`${API_BASE}/ListItems/${id}`, {
-      method: 'GET',
-      headers: this.getAuthHeaders(),
-    });
-    return this.handleResponse<ListItem>(response);
-  }
-
-  /**
-   * PUT /api/v{version}/ListItems/{id}
-   */
-  async updateListItem(id: string, item: ListItemCreate): Promise<ListItem> {
-    const response = await fetch(`${API_BASE}/ListItems/${id}`, {
-      method: 'PUT',
-      headers: this.getAuthHeaders(),
-      body: JSON.stringify(item),
-    });
-    return this.handleResponse<ListItem>(response);
-  }
-
-  /**
-   * DELETE /api/v{version}/ListItems/{id}
-   */
-  async deleteListItem(id: string): Promise<void> {
-    const response = await fetch(`${API_BASE}/ListItems/${id}`, {
-      method: 'DELETE',
-      headers: this.getAuthHeaders(),
-    });
-    return this.handleResponse<void>(response);
   }
 
   // ==================== TodoCategories ====================
