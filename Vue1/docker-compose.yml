@@ -1,0 +1,6 @@
+services:
+  web:
+    build: .
+    container_name: Vue1
+    ports:
+      - "83:80"
