@@ -256,6 +256,52 @@ class ApiService {
     return this.handleResponse<TodoPriority[]>(response);
   }
 
+  /**
+   * POST /api/v{version}/TodoPriorities
+   */
+  async createTodoPriority(priority: TodoPriorityCreate): Promise<TodoPriority> {
+    const response = await fetch(`${API_BASE}/TodoPriorities`, {
+      method: 'POST',
+      headers: this.getAuthHeaders(),
+      body: JSON.stringify(priority),
+    });
+    return this.handleResponse<TodoPriority>(response);
+  }
+
+  /**
+   * GET /api/v{version}/TodoPriorities/{id}
+   */
+  async getTodoPriority(id: string): Promise<TodoPriority> {
+    const response = await fetch(`${API_BASE}/TodoPriorities/${id}`, {
+      method: 'GET',
+      headers: this.getAuthHeaders(),
+    });
+    return this.handleResponse<TodoPriority>(response);
+  }
+
+  /**
+   * PUT /api/v{version}/TodoPriorities/{id}
+   */
+  async updateTodoPriority(id: string, priority: TodoPriorityCreate): Promise<TodoPriority> {
+    const response = await fetch(`${API_BASE}/TodoPriorities/${id}`, {
+      method: 'PUT',
+      headers: this.getAuthHeaders(),
+      body: JSON.stringify(priority),
+    });
+    return this.handleResponse<TodoPriority>(response);
+  }
+
+  /**
+   * DELETE /api/v{version}/TodoPriorities/{id}
+   */
+  async deleteTodoPriority(id: string): Promise<void> {
+    const response = await fetch(`${API_BASE}/TodoPriorities/${id}`, {
+      method: 'DELETE',
+      headers: this.getAuthHeaders(),
+    });
+    return this.handleResponse<void>(response);
+  }
+
   // ==================== TodoTasks ====================
 
   /**

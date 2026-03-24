@@ -1,7 +1,7 @@
 import { defineStore } from 'pinia';
 import { ref, computed } from 'vue';
 import { api } from '@/services';
-import type { TodoTask, TodoTaskCreate, TodoCategory, TodoCategoryCreate, TodoCategoryEdit, TodoPriority } from '@/types';
+import type { TodoTask, TodoTaskCreate, TodoCategory, TodoCategoryCreate, TodoCategoryEdit, TodoPriority, TodoPriorityCreate } from '@/types';
 
 export const useTaskStore = defineStore('tasks', () => {
   // State
@@ -175,6 +175,57 @@ export const useTaskStore = defineStore('tasks', () => {
     }
   }
 
+  async function createPriority(priority: TodoPriorityCreate): Promise<TodoPriority | null> {
+    loading.value = true;
+    error.value = null;
+    
+    try {
+      const created = await api.createTodoPriority(priority);
+      priorities.value.push(created);
+      return created;
+    } catch (e) {
+      error.value = e instanceof Error ? e.message : 'Failed to create priority';
+      return null;
+    } finally {
+      loading.value = false;
+    }
+  }
+
+  async function updatePriority(id: string, priority: TodoPriorityCreate): Promise<TodoPriority | null> {
+    loading.value = true;
+    error.value = null;
+    
+    try {
+      const updated = await api.updateTodoPriority(id, priority);
+      const index = priorities.value.findIndex(p => p.id === id);
+      if (index !== -1) {
+        priorities.value[index] = updated;
+      }
+      return updated;
+    } catch (e) {
+      error.value = e instanceof Error ? e.message : 'Failed to update priority';
+      return null;
+    } finally {
+      loading.value = false;
+    }
+  }
+
+  async function deletePriority(id: string): Promise<boolean> {
+    loading.value = true;
+    error.value = null;
+    
+    try {
+      await api.deleteTodoPriority(id);
+      priorities.value = priorities.value.filter(p => p.id !== id);
+      return true;
+    } catch (e) {
+      error.value = e instanceof Error ? e.message : 'Failed to delete priority';
+      return false;
+    } finally {
+      loading.value = false;
+    }
+  }
+
   // Initialize all data
   async function initialize(): Promise<void> {
     await Promise.all([
@@ -209,6 +260,9 @@ export const useTaskStore = defineStore('tasks', () => {
     deleteCategory,
     // Priority Actions
     fetchPriorities,
+    createPriority,
+    updatePriority,
+    deletePriority,
     // Initialize
     initialize,
   };
