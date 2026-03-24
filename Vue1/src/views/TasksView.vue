@@ -9,6 +9,7 @@ const taskStore = useTaskStore();
 const newTaskName = ref('');
 const selectedCategoryId = ref<string>('');
 const selectedPriorityId = ref<string>('');
+const selectedDueDate = ref<string>('');
 const showForm = ref(false);
 const editingTaskId = ref<string | null>(null);
 
@@ -42,7 +43,7 @@ async function handleCreateTask() {
     taskName: newTaskName.value.trim(),
     taskSort: taskStore.tasks.length,
     createdDt: now,
-    dueDt: now,
+    dueDt: selectedDueDate.value || now,
     isCompleted: false,
     isArchived: false,
     todoCategoryId: selectedCategoryId.value,
@@ -53,6 +54,7 @@ async function handleCreateTask() {
   const result = await taskStore.createTask(task);
   if (result) {
     newTaskName.value = '';
+    selectedDueDate.value = '';
     showForm.value = false;
   }
 }
@@ -69,7 +71,7 @@ async function handleDeleteTask(id: string) {
 
 function formatDate(dateString: string): string {
   if (!dateString) return '';
-  return new Date(dateString).toLocaleDateString();
+  return new Date(dateString).toLocaleDateString('en-GB');
 }
 
 function getCategoryName(categoryId: string): string {
@@ -123,6 +125,11 @@ function getPriorityTag(priorityId: string): string | undefined {
             {{ prio.priorityName }}
           </option>
         </select>
+        <input
+          v-model="selectedDueDate"
+          type="date"
+          class="date-input"
+        />
         <button type="submit" :disabled="taskStore.loading" class="btn-primary">
           Add Task
         </button>

@@ -54,6 +54,24 @@
   background: white;
 }
 
+.task-form .date-input {
+  padding: 0.875rem 1rem;
+  border: 2px solid #e2e8f0;
+  border-radius: 8px;
+  font-size: 1rem;
+  background: #f8fafc;
+  min-width: 150px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  color: #2c3e50;
+}
+
+.task-form .date-input:focus {
+  outline: none;
+  border-color: #42b883;
+  background: white;
+}
+
 /* Task List */
 .task-list {
   background: white;
