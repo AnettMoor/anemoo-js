@@ -6,19 +6,47 @@ import type { TodoTaskCreate } from '@/types';
 const taskStore = useTaskStore();
 
 const newTaskName = ref('');
+const selectedCategoryId = ref<string>('');
+const selectedPriorityId = ref<string>('');
 const showForm = ref(false);
 const editingTaskId = ref<string | null>(null);
 
-onMounted(() => {
-  taskStore.fetchTasks();
+onMounted(async () => {
+  await taskStore.initialize();
+  // Set default selections if available
+  const firstCat = taskStore.categories[0];
+  const firstPrio = taskStore.priorities[0];
+  if (firstCat) {
+    selectedCategoryId.value = firstCat.id;
+  }
+  if (firstPrio) {
+    selectedPriorityId.value = firstPrio.id;
+  }
 });
 
 async function handleCreateTask() {
   if (!newTaskName.value.trim()) return;
   
+  if (!selectedCategoryId.value || !selectedPriorityId.value) {
+    alert('Please select a category and priority.');
+    return;
+  }
+  
+  // Generate UUID for the task
+  const uuid = crypto.randomUUID();
+  const now = new Date().toISOString();
+  
   const task: TodoTaskCreate = {
+    id: uuid,
     taskName: newTaskName.value.trim(),
     taskSort: taskStore.tasks.length,
+    createdDt: now,
+    dueDt: now,
+    isCompleted: false,
+    isArchived: false,
+    todoCategoryId: selectedCategoryId.value,
+    todoPriorityId: selectedPriorityId.value,
+    syncDt: now,
   };
   
   const result = await taskStore.createTask(task);
@@ -62,6 +90,18 @@ function formatDate(dateString: string): string {
           placeholder="Enter task name..."
           required
         />
+        <select v-model="selectedCategoryId" required>
+          <option value="" disabled>Select Category</option>
+          <option v-for="cat in taskStore.categories" :key="cat.id" :value="cat.id">
+            {{ cat.categoryName }}
+          </option>
+        </select>
+        <select v-model="selectedPriorityId" required>
+          <option value="" disabled>Select Priority</option>
+          <option v-for="prio in taskStore.priorities" :key="prio.id" :value="prio.id">
+            {{ prio.priorityName }}
+          </option>
+        </select>
         <button type="submit" :disabled="taskStore.loading" class="btn-primary">
           Add Task
         </button>

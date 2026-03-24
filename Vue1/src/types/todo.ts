@@ -14,7 +14,7 @@ export interface TodoTask {
 }
 
 export interface TodoTaskCreate {
-  id?: string;
+  id: string;
   taskName: string;
   taskSort?: number;
   createdDt?: string;
