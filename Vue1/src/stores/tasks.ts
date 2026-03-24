@@ -1,7 +1,7 @@
 import { defineStore } from 'pinia';
 import { ref, computed } from 'vue';
 import { api } from '@/services';
-import type { TodoTask, TodoTaskCreate, TodoCategory, TodoCategoryCreate, TodoCategoryEdit, TodoPriority, TodoPriorityCreate } from '@/types';
+import type { TodoTask, TodoTaskCreate, TodoCategory, TodoCategoryCreate, TodoCategoryEdit, TodoPriority, TodoPriorityCreate, TodoPriorityEdit } from '@/types';
 
 export const useTaskStore = defineStore('tasks', () => {
   // State
@@ -196,7 +196,23 @@ export const useTaskStore = defineStore('tasks', () => {
     error.value = null;
     
     try {
-      const updated = await api.updateTodoPriority(id, priority);
+      // Get existing priority to get appUserId and syncDt
+      const existingPriority = priorities.value.find(p => p.id === id);
+      if (!existingPriority) {
+        throw new Error('Priority not found');
+      }
+      
+      // Create the complete edit object with all required fields
+      const priorityEdit: TodoPriorityEdit = {
+        id: id,
+        appUserId: existingPriority.appUserId,
+        priorityName: priority.priorityName,
+        prioritySort: priority.prioritySort ?? existingPriority.prioritySort,
+        syncDt: existingPriority.syncDt,
+        tag: priority.tag
+      };
+      
+      const updated = await api.updateTodoPriority(id, priorityEdit);
       const index = priorities.value.findIndex(p => p.id === id);
       if (index !== -1) {
         priorities.value[index] = updated;

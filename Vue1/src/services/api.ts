@@ -10,6 +10,7 @@ import type {
   TodoCategoryEdit,
   TodoPriority,
   TodoPriorityCreate,
+  TodoPriorityEdit,
   Message,
 } from '@/types';
 
@@ -221,7 +222,7 @@ class ApiService {
   /**
    * PUT /api/v{version}/TodoPriorities/{id}
    */
-  async updateTodoPriority(id: string, priority: TodoPriorityCreate): Promise<TodoPriority> {
+  async updateTodoPriority(id: string, priority: TodoPriorityEdit): Promise<TodoPriority> {
     const response = await fetch(`${API_BASE}/TodoPriorities/${id}`, {
       method: 'PUT',
       headers: this.getAuthHeaders(),

@@ -65,6 +65,15 @@ export interface TodoPriorityCreate {
   tag?: string;
 }
 
+export interface TodoPriorityEdit {
+  id: string;
+  appUserId: string;
+  priorityName: string;
+  prioritySort: number;
+  syncDt: string;
+  tag?: string;
+}
+
 // Message Type
 
 export interface Message {
