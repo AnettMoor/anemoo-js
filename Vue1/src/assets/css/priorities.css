@@ -1,0 +1,184 @@
+.priorities-view {
+  max-width: 900px;
+  margin: 0 auto;
+  padding: 1rem;
+}
+
+/* Priority Form */
+.priority-form {
+  background: white;
+  padding: 1.5rem;
+  border-radius: 12px;
+  margin-bottom: 1.5rem;
+  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.08);
+  border: 1px solid #e8e8e8;
+}
+
+.priority-form h3 {
+  margin-top: 0;
+  margin-bottom: 1rem;
+  color: #2c3e50;
+  font-size: 1.25rem;
+}
+
+.priority-form .form-group {
+  margin-bottom: 1rem;
+}
+
+.priority-form .form-group label {
+  display: block;
+  margin-bottom: 0.375rem;
+  font-weight: 600;
+  color: #4a5568;
+  font-size: 0.9rem;
+}
+
+.priority-form .form-group input {
+  width: 100%;
+  padding: 0.75rem;
+  border: 2px solid #e2e8f0;
+  border-radius: 8px;
+  font-size: 1rem;
+  transition: all 0.2s ease;
+  background: #f8fafc;
+}
+
+.priority-form .form-group input:focus {
+  outline: none;
+  border-color: #42b883;
+  background: white;
+}
+
+.priority-form .form-actions {
+  display: flex;
+  gap: 0.75rem;
+  margin-top: 1.25rem;
+}
+
+/* Priority List */
+.priority-list {
+  background: white;
+  border-radius: 12px;
+  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.05);
+  overflow: hidden;
+  border: 1px solid #e8e8e8;
+}
+
+.priority-list ul {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+
+.priority-list li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 1.25rem 1.5rem;
+  border-bottom: 1px solid #f0f0f0;
+}
+
+.priority-list li:last-child {
+  border-bottom: none;
+}
+
+.priority-list li:hover {
+  background: #fafbfc;
+}
+
+/* Priority Content */
+.priority-content {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.priority-icon {
+  font-size: 1.25rem;
+  margin-right: 0.75rem;
+}
+
+.priority-name {
+  font-size: 1.05rem;
+  color: #2c3e50;
+  font-weight: 500;
+}
+
+.priority-meta {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  font-size: 0.85rem;
+  color: #95a5a6;
+}
+
+.priority-meta .tag {
+  background: #fef3c7;
+  color: #d97706;
+  padding: 0.25rem 0.625rem;
+  border-radius: 6px;
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+/* Priority Actions */
+.priority-actions {
+  display: flex;
+  gap: 0.5rem;
+}
+
+/* Buttons */
+.priorities-view .btn-primary,
+.priorities-view .btn-secondary,
+.priorities-view .btn-edit,
+.priorities-view .btn-delete {
+  padding: 0.625rem 1.25rem;
+  border: none;
+  border-radius: 8px;
+  cursor: pointer;
+  font-size: 0.9rem;
+  font-weight: 600;
+  transition: all 0.2s ease;
+}
+
+.priorities-view .btn-primary {
+  background: linear-gradient(135deg, #42b883 0%, #359268 100%);
+  color: white;
+  box-shadow: 0 4px 12px rgba(66, 184, 131, 0.3);
+}
+
+.priorities-view .btn-primary:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 6px 16px rgba(66, 184, 131, 0.4);
+}
+
+.priorities-view .btn-secondary {
+  background: #f1f5f9;
+  color: #64748b;
+}
+
+.priorities-view .btn-secondary:hover {
+  background: #e2e8f0;
+}
+
+.priorities-view .btn-edit {
+  background: #eff6ff;
+  color: #3b82f6;
+  margin-right: 0.5rem;
+}
+
+.priorities-view .btn-edit:hover {
+  background: #3b82f6;
+  color: white;
+}
+
+.priorities-view .btn-delete {
+  background: #fef2f2;
+  color: #e74c3c;
+}
+
+.priorities-view .btn-delete:hover {
+  background: #e74c3c;
+  color: white;
+}

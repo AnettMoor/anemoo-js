@@ -2,6 +2,7 @@
 import { ref } from 'vue';
 import { useRouter, useRoute } from 'vue-router';
 import { useAuthStore } from '@/stores';
+import '@/assets/css/login.css';
 
 const router = useRouter();
 const route = useRoute();
@@ -81,128 +82,5 @@ async function handleLogin() {
 </template>
 
 <style scoped>
-.login-view {
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  min-height: calc(100vh - 120px);
-  padding: 2rem;
-}
-
-.login-card {
-  background: white;
-  padding: 2.5rem;
-  border-radius: 16px;
-  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.1);
-  width: 100%;
-  max-width: 420px;
-  border: 1px solid #e8e8e8;
-}
-
-.login-header {
-  text-align: center;
-  margin-bottom: 2rem;
-}
-
-.login-header-icon {
-  font-size: 3rem;
-  margin-bottom: 1rem;
-  display: block;
-}
-
-.login-card h1 {
-  margin: 0 0 0.5rem;
-  text-align: center;
-  color: #2c3e50;
-  font-size: 1.75rem;
-  font-weight: 700;
-}
-
-.login-card .subtitle {
-  text-align: center;
-  color: #7f8c8d;
-  font-size: 0.95rem;
-}
-
-.form-group {
-  margin-bottom: 1.25rem;
-}
-
-.form-group label {
-  display: block;
-  margin-bottom: 0.5rem;
-  color: #4a5568;
-  font-weight: 600;
-  font-size: 0.9rem;
-}
-
-.form-group input {
-  width: 100%;
-  padding: 0.875rem 1rem;
-  border: 2px solid #e2e8f0;
-  border-radius: 8px;
-  font-size: 1rem;
-  transition: all 0.2s ease;
-  background: #f8fafc;
-}
-
-.form-group input:focus {
-  outline: none;
-  border-color: #42b883;
-  background: white;
-  box-shadow: 0 0 0 3px rgba(66, 184, 131, 0.15);
-}
-
-.error-message {
-  color: #e74c3c;
-  margin-bottom: 1.25rem;
-  padding: 0.875rem;
-  background: #fef2f2;
-  border-radius: 8px;
-  font-size: 0.9rem;
-  border: 1px solid #fecaca;
-}
-
-.btn-primary {
-  width: 100%;
-  padding: 1rem;
-  background: linear-gradient(135deg, #42b883 0%, #359268 100%);
-  color: white;
-  border: none;
-  border-radius: 8px;
-  font-size: 1rem;
-  font-weight: 600;
-  cursor: pointer;
-  transition: all 0.3s ease;
-  box-shadow: 0 4px 12px rgba(66, 184, 131, 0.3);
-  margin-top: 0.5rem;
-}
-
-.btn-primary:hover:not(:disabled) {
-  transform: translateY(-2px);
-  box-shadow: 0 6px 20px rgba(66, 184, 131, 0.4);
-}
-
-.btn-primary:disabled {
-  background: #a8dcc5;
-  cursor: not-allowed;
-  box-shadow: none;
-}
-
-.register-link {
-  margin-top: 1.5rem;
-  text-align: center;
-  color: #7f8c8d;
-  font-size: 0.95rem;
-}
-
-.register-link a {
-  color: #42b883;
-  text-decoration: none;
-  font-weight: 600;
-}
-
-.register-link a:hover {
-  text-decoration: underline;
-}
+/* Component-specific styles moved to src/assets/css/login.css */
 </style>
