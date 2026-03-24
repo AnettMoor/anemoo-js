@@ -10,8 +10,12 @@ const showForm = ref(false);
 const editingCategoryId = ref<string | null>(null);
 const editName = ref('');
 
-onMounted(() => {
-  taskStore.fetchCategories();
+onMounted(async () => {
+  // Fetch tasks and categories to check for related tasks before delete
+  await Promise.all([
+    taskStore.fetchCategories(),
+    taskStore.fetchTasks(),
+  ]);
 });
 
 async function handleCreateCategory() {
@@ -57,8 +61,20 @@ function cancelEdit() {
 }
 
 async function handleDeleteCategory(id: string) {
-  if (confirm('Are you sure you want to delete this category?')) {
-    await taskStore.deleteCategory(id);
+  if (!confirm('Are you sure you want to delete this category?')) {
+    return;
+  }
+  
+  // Check if there are tasks using this category
+  const relatedTasks = taskStore.tasks.filter(t => t.todoCategoryId === id);
+  if (relatedTasks.length > 0) {
+    alert(`Cannot delete this category because it has ${relatedTasks.length} task(s) associated with it. Please delete or reassign the tasks first.`);
+    return;
+  }
+  
+  const result = await taskStore.deleteCategory(id);
+  if (!result) {
+    alert('Failed to delete category. ' + (taskStore.error || 'Please try again.'));
   }
 }
 </script>
