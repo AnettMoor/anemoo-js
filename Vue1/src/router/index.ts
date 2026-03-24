@@ -58,23 +58,21 @@ const router = createRouter({
 });
 
 // Navigation guard for authentication
-router.beforeEach((to, from, next) => {
+router.beforeEach((to, from) => {
   const authStore = useAuthStore();
   
   // Check if route requires authentication
   if (to.meta.requiresAuth && !authStore.isAuthenticated) {
     // Redirect to login with return URL
-    next({ name: 'login', query: { redirect: to.fullPath } });
-    return;
+    return { name: 'login', query: { redirect: to.fullPath } };
   }
   
   // Redirect authenticated users away from guest-only pages (login/register)
   if (to.meta.guest && authStore.isAuthenticated) {
-    next({ name: 'home' });
-    return;
+    return { name: 'home' };
   }
   
-  next();
+  return true;
 });
 
 export default router;
