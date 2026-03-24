@@ -75,9 +75,9 @@ function formatDate(dateString: string): string {
 <template>
   <div class="tasks-view">
     <header class="view-header">
-      <h1>Todo Tasks</h1>
+      <h1>✓ My Tasks</h1>
       <button @click="showForm = !showForm" class="btn-secondary">
-        {{ showForm ? 'Cancel' : '+ New Task' }}
+        {{ showForm ? '✕ Cancel' : '+ New Task' }}
       </button>
     </header>
     
@@ -87,7 +87,7 @@ function formatDate(dateString: string): string {
         <input
           v-model="newTaskName"
           type="text"
-          placeholder="Enter task name..."
+          placeholder="What needs to be done?"
           required
         />
         <select v-model="selectedCategoryId" required>
@@ -110,17 +110,19 @@ function formatDate(dateString: string): string {
     
     <!-- Loading State -->
     <div v-if="taskStore.loading" class="loading">
-      Loading tasks...
+      <span class="empty-icon">⏳</span>
+      <p>Loading your tasks...</p>
     </div>
     
     <!-- Error State -->
     <div v-else-if="taskStore.error" class="error">
-      {{ taskStore.error }}
+      ⚠️ {{ taskStore.error }}
     </div>
     
     <!-- Task List -->
     <div v-else class="task-list">
       <div v-if="taskStore.tasks.length === 0" class="empty">
+        <span class="empty-icon">📝</span>
         <p>No tasks yet. Create your first task!</p>
       </div>
       
@@ -142,7 +144,7 @@ function formatDate(dateString: string): string {
             <span class="task-name">{{ task.taskName }}</span>
             <span class="task-meta">
               <span v-if="task.dueDt" class="due-date">
-                Due: {{ formatDate(task.dueDt) }}
+                📅 {{ formatDate(task.dueDt) }}
               </span>
               <span v-if="task.isArchived" class="archived">Archived</span>
             </span>
@@ -150,7 +152,7 @@ function formatDate(dateString: string): string {
           
           <div class="task-actions">
             <button @click="handleDeleteTask(task.id)" class="btn-danger">
-              Delete
+              🗑️ Delete
             </button>
           </div>
         </li>
@@ -158,17 +160,17 @@ function formatDate(dateString: string): string {
     </div>
     
     <!-- Stats -->
-    <div class="task-stats">
-      <span>Total: {{ taskStore.tasks.length }}</span>
-      <span>Completed: {{ taskStore.completedTasks.length }}</span>
-      <span>Pending: {{ taskStore.pendingTasks.length }}</span>
+    <div class="task-stats" v-if="taskStore.tasks.length > 0">
+      <span>Total: <span class="count">{{ taskStore.tasks.length }}</span></span>
+      <span>Completed: <span class="count">{{ taskStore.completedTasks.length }}</span></span>
+      <span>Pending: <span class="count">{{ taskStore.pendingTasks.length }}</span></span>
     </div>
   </div>
 </template>
 
 <style scoped>
 .tasks-view {
-  max-width: 800px;
+  max-width: 900px;
   margin: 0 auto;
   padding: 1rem;
 }
@@ -177,51 +179,96 @@ function formatDate(dateString: string): string {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  margin-bottom: 1.5rem;
+  margin-bottom: 2rem;
+  padding-bottom: 1rem;
+  border-bottom: 2px solid #e8e8e8;
 }
 
 .view-header h1 {
   margin: 0;
-  color: #333;
+  color: #2c3e50;
+  font-size: 1.75rem;
+  font-weight: 700;
 }
 
 .task-form {
-  background: #f9f9f9;
-  padding: 1rem;
-  border-radius: 8px;
+  background: white;
+  padding: 1.5rem;
+  border-radius: 12px;
   margin-bottom: 1.5rem;
+  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.08);
+  border: 1px solid #e8e8e8;
 }
 
 .task-form form {
   display: flex;
-  gap: 0.5rem;
+  gap: 0.75rem;
+  flex-wrap: wrap;
 }
 
 .task-form input {
   flex: 1;
-  padding: 0.75rem;
-  border: 1px solid #ddd;
-  border-radius: 4px;
+  min-width: 200px;
+  padding: 0.875rem 1rem;
+  border: 2px solid #e2e8f0;
+  border-radius: 8px;
   font-size: 1rem;
+  transition: all 0.2s ease;
+  background: #f8fafc;
 }
 
 .task-form input:focus {
   outline: none;
   border-color: #42b883;
+  background: white;
+}
+
+.task-form select {
+  padding: 0.875rem 1rem;
+  border: 2px solid #e2e8f0;
+  border-radius: 8px;
+  font-size: 1rem;
+  background: #f8fafc;
+  min-width: 150px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.task-form select:focus {
+  outline: none;
+  border-color: #42b883;
+  background: white;
 }
 
 .loading,
 .error,
 .empty {
   text-align: center;
-  padding: 2rem;
-  color: #666;
+  padding: 3rem 2rem;
+  color: #7f8c8d;
+  background: white;
+  border-radius: 12px;
+  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.05);
+}
+
+.empty-icon {
+  font-size: 3rem;
+  margin-bottom: 1rem;
+  display: block;
 }
 
 .error {
   color: #e74c3c;
-  background: #fdeaea;
-  border-radius: 4px;
+  background: #fef2f2;
+  border: 1px solid #fecaca;
+}
+
+.task-list {
+  background: white;
+  border-radius: 12px;
+  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.05);
+  overflow: hidden;
+  border: 1px solid #e8e8e8;
 }
 
 .task-list ul {
@@ -233,28 +280,37 @@ function formatDate(dateString: string): string {
 .task-list li {
   display: flex;
   align-items: center;
-  padding: 1rem;
-  border-bottom: 1px solid #eee;
-  transition: background 0.2s;
+  padding: 1.25rem 1.5rem;
+  border-bottom: 1px solid #f0f0f0;
+  transition: all 0.2s ease;
+}
+
+.task-list li:last-child {
+  border-bottom: none;
 }
 
 .task-list li:hover {
-  background: #fafafa;
+  background: #fafbfc;
+}
+
+.task-list li.completed {
+  background: #f8faf9;
 }
 
 .task-list li.completed .task-name {
   text-decoration: line-through;
-  color: #999;
+  color: #a0aec0;
 }
 
 .task-checkbox {
-  margin-right: 1rem;
+  margin-right: 1.25rem;
 }
 
 .task-checkbox input {
-  width: 20px;
-  height: 20px;
+  width: 22px;
+  height: 22px;
   cursor: pointer;
+  accent-color: #42b883;
 }
 
 .task-content {
@@ -262,27 +318,33 @@ function formatDate(dateString: string): string {
 }
 
 .task-name {
-  font-size: 1rem;
-  color: #333;
+  font-size: 1.05rem;
+  color: #2c3e50;
+  font-weight: 500;
+  display: block;
+  margin-bottom: 0.25rem;
 }
 
 .task-meta {
-  display: block;
+  display: flex;
+  gap: 1rem;
   font-size: 0.85rem;
-  color: #999;
-  margin-top: 0.25rem;
+  color: #95a5a6;
 }
 
 .due-date {
-  margin-right: 0.5rem;
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
 }
 
 .archived {
-  background: #f39c12;
-  color: white;
-  padding: 0.125rem 0.5rem;
-  border-radius: 4px;
+  background: #fef3c7;
+  color: #d97706;
+  padding: 0.25rem 0.625rem;
+  border-radius: 6px;
   font-size: 0.75rem;
+  font-weight: 600;
 }
 
 .task-actions {
@@ -290,31 +352,38 @@ function formatDate(dateString: string): string {
 }
 
 .btn-secondary {
-  padding: 0.5rem 1rem;
-  background: #fff;
+  padding: 0.625rem 1.25rem;
+  background: white;
   color: #42b883;
   border: 2px solid #42b883;
-  border-radius: 4px;
+  border-radius: 8px;
   cursor: pointer;
-  font-size: 0.9rem;
+  font-size: 0.95rem;
+  font-weight: 600;
+  transition: all 0.2s ease;
 }
 
 .btn-secondary:hover {
   background: #f0fdf4;
+  transform: translateY(-1px);
 }
 
 .btn-primary {
-  padding: 0.75rem 1.5rem;
-  background: #42b883;
+  padding: 0.875rem 1.75rem;
+  background: linear-gradient(135deg, #42b883 0%, #359268 100%);
   color: white;
   border: none;
-  border-radius: 4px;
+  border-radius: 8px;
   cursor: pointer;
   font-size: 1rem;
+  font-weight: 600;
+  transition: all 0.3s ease;
+  box-shadow: 0 4px 12px rgba(66, 184, 131, 0.3);
 }
 
 .btn-primary:hover:not(:disabled) {
-  background: #359268;
+  transform: translateY(-2px);
+  box-shadow: 0 6px 20px rgba(66, 184, 131, 0.4);
 }
 
 .btn-primary:disabled {
@@ -324,25 +393,45 @@ function formatDate(dateString: string): string {
 
 .btn-danger {
   padding: 0.5rem 1rem;
-  background: #e74c3c;
-  color: white;
-  border: none;
-  border-radius: 4px;
+  background: #fef2f2;
+  color: #e74c3c;
+  border: 1px solid #fecaca;
+  border-radius: 6px;
   cursor: pointer;
+  font-size: 0.9rem;
+  transition: all 0.2s ease;
 }
 
 .btn-danger:hover {
-  background: #c0392b;
+  background: #e74c3c;
+  color: white;
+  border-color: #e74c3c;
 }
 
 .task-stats {
   display: flex;
-  gap: 1.5rem;
+  gap: 2rem;
   justify-content: center;
   margin-top: 2rem;
-  padding-top: 1rem;
-  border-top: 1px solid #eee;
-  color: #666;
-  font-size: 0.9rem;
+  padding: 1.5rem;
+  background: white;
+  border-radius: 12px;
+  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.05);
+}
+
+.task-stats span {
+  color: #606c76;
+  font-size: 0.95rem;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.task-stats .count {
+  background: #f0fdf4;
+  color: #42b883;
+  padding: 0.25rem 0.75rem;
+  border-radius: 20px;
+  font-weight: 600;
 }
 </style>

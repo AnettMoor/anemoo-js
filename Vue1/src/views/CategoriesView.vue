@@ -66,9 +66,9 @@ async function handleDeleteCategory(id: string) {
 <template>
   <div class="categories-view">
     <header class="view-header">
-      <h1>Todo Categories</h1>
+      <h1>📁 Categories</h1>
       <button @click="showForm = !showForm" class="btn-secondary">
-        {{ showForm ? 'Cancel' : '+ New Category' }}
+        {{ showForm ? '✕ Cancel' : '+ New Category' }}
       </button>
     </header>
     
@@ -89,12 +89,14 @@ async function handleDeleteCategory(id: string) {
     
     <!-- Loading State -->
     <div v-if="taskStore.loading" class="loading">
-      Loading categories...
+      <span class="empty-icon">⏳</span>
+      <p>Loading categories...</p>
     </div>
     
     <!-- Category List -->
     <div v-else class="category-list">
       <div v-if="taskStore.categories.length === 0" class="empty">
+        <span class="empty-icon">📂</span>
         <p>No categories yet. Create your first category!</p>
       </div>
       
@@ -114,6 +116,7 @@ async function handleDeleteCategory(id: string) {
           
           <!-- View Mode -->
           <div v-else class="category-content">
+            <span class="category-icon">📁</span>
             <span class="category-name">{{ category.categoryName }}</span>
             <span class="category-meta">
               <span v-if="category.tag" class="tag">{{ category.tag }}</span>
@@ -122,9 +125,9 @@ async function handleDeleteCategory(id: string) {
           </div>
           
           <div v-if="editingCategoryId !== category.id" class="category-actions">
-            <button @click="startEdit(category)" class="btn-edit">Edit</button>
+            <button @click="startEdit(category)" class="btn-edit">✏️ Edit</button>
             <button @click="handleDeleteCategory(category.id)" class="btn-danger">
-              Delete
+              🗑️ Delete
             </button>
           </div>
         </li>
@@ -135,7 +138,7 @@ async function handleDeleteCategory(id: string) {
 
 <style scoped>
 .categories-view {
-  max-width: 800px;
+  max-width: 900px;
   margin: 0 auto;
   padding: 1rem;
 }
@@ -144,39 +147,70 @@ async function handleDeleteCategory(id: string) {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  margin-bottom: 1.5rem;
+  margin-bottom: 2rem;
+  padding-bottom: 1rem;
+  border-bottom: 2px solid #e8e8e8;
 }
 
 .view-header h1 {
   margin: 0;
-  color: #333;
+  color: #2c3e50;
+  font-size: 1.75rem;
+  font-weight: 700;
 }
 
 .category-form {
-  background: #f9f9f9;
-  padding: 1rem;
-  border-radius: 8px;
+  background: white;
+  padding: 1.5rem;
+  border-radius: 12px;
   margin-bottom: 1.5rem;
+  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.08);
+  border: 1px solid #e8e8e8;
 }
 
 .category-form form {
   display: flex;
-  gap: 0.5rem;
+  gap: 0.75rem;
 }
 
 .category-form input {
   flex: 1;
-  padding: 0.75rem;
-  border: 1px solid #ddd;
-  border-radius: 4px;
+  padding: 0.875rem 1rem;
+  border: 2px solid #e2e8f0;
+  border-radius: 8px;
   font-size: 1rem;
+  transition: all 0.2s ease;
+  background: #f8fafc;
+}
+
+.category-form input:focus {
+  outline: none;
+  border-color: #42b883;
+  background: white;
 }
 
 .loading,
 .empty {
   text-align: center;
-  padding: 2rem;
-  color: #666;
+  padding: 3rem 2rem;
+  color: #7f8c8d;
+  background: white;
+  border-radius: 12px;
+  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.05);
+}
+
+.empty-icon {
+  font-size: 3rem;
+  margin-bottom: 1rem;
+  display: block;
+}
+
+.category-list {
+  background: white;
+  border-radius: 12px;
+  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.05);
+  overflow: hidden;
+  border: 1px solid #e8e8e8;
 }
 
 .category-list ul {
@@ -188,34 +222,52 @@ async function handleDeleteCategory(id: string) {
 .category-list li {
   display: flex;
   align-items: center;
-  padding: 1rem;
-  border-bottom: 1px solid #eee;
+  padding: 1.25rem 1.5rem;
+  border-bottom: 1px solid #f0f0f0;
+  transition: background 0.2s ease;
+}
+
+.category-list li:last-child {
+  border-bottom: none;
+}
+
+.category-list li:hover {
+  background: #fafbfc;
 }
 
 .category-content {
   flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.category-icon {
+  font-size: 1.25rem;
+  margin-right: 0.75rem;
 }
 
 .category-name {
-  font-size: 1rem;
-  color: #333;
+  font-size: 1.05rem;
+  color: #2c3e50;
   font-weight: 500;
 }
 
 .category-meta {
-  display: block;
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
   font-size: 0.85rem;
-  color: #999;
-  margin-top: 0.25rem;
+  color: #95a5a6;
 }
 
 .tag {
-  background: #e8f8f0;
+  background: #f0fdf4;
   color: #42b883;
-  padding: 0.125rem 0.5rem;
-  border-radius: 4px;
+  padding: 0.25rem 0.625rem;
+  border-radius: 6px;
   font-size: 0.75rem;
-  margin-right: 0.5rem;
+  font-weight: 600;
 }
 
 .category-actions {
@@ -228,23 +280,32 @@ async function handleDeleteCategory(id: string) {
   display: flex;
   gap: 0.5rem;
   flex: 1;
+  align-items: center;
 }
 
 .edit-mode input {
   flex: 1;
-  padding: 0.5rem;
-  border: 1px solid #ddd;
-  border-radius: 4px;
+  padding: 0.625rem 0.875rem;
+  border: 2px solid #e2e8f0;
+  border-radius: 6px;
+  font-size: 0.95rem;
+}
+
+.edit-mode input:focus {
+  outline: none;
+  border-color: #42b883;
 }
 
 .btn-secondary {
-  padding: 0.5rem 1rem;
-  background: #fff;
+  padding: 0.625rem 1.25rem;
+  background: white;
   color: #42b883;
   border: 2px solid #42b883;
-  border-radius: 4px;
+  border-radius: 8px;
   cursor: pointer;
   font-size: 0.9rem;
+  font-weight: 600;
+  transition: all 0.2s ease;
 }
 
 .btn-secondary:hover {
@@ -252,42 +313,52 @@ async function handleDeleteCategory(id: string) {
 }
 
 .btn-primary {
-  padding: 0.75rem 1.5rem;
-  background: #42b883;
+  padding: 0.625rem 1.25rem;
+  background: linear-gradient(135deg, #42b883 0%, #359268 100%);
   color: white;
   border: none;
-  border-radius: 4px;
+  border-radius: 8px;
   cursor: pointer;
-  font-size: 1rem;
+  font-size: 0.9rem;
+  font-weight: 600;
+  transition: all 0.3s ease;
 }
 
-.btn-primary:hover:not(:disabled) {
-  background: #359268;
+.btn-primary:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 4px 12px rgba(66, 184, 131, 0.3);
 }
 
 .btn-edit {
   padding: 0.5rem 1rem;
-  background: #3498db;
-  color: white;
-  border: none;
-  border-radius: 4px;
+  background: #eff6ff;
+  color: #3b82f6;
+  border: 1px solid #bfdbfe;
+  border-radius: 6px;
   cursor: pointer;
+  font-size: 0.85rem;
+  transition: all 0.2s ease;
 }
 
 .btn-edit:hover {
-  background: #2980b9;
+  background: #3b82f6;
+  color: white;
 }
 
 .btn-danger {
   padding: 0.5rem 1rem;
-  background: #e74c3c;
-  color: white;
-  border: none;
-  border-radius: 4px;
+  background: #fef2f2;
+  color: #e74c3c;
+  border: 1px solid #fecaca;
+  border-radius: 6px;
   cursor: pointer;
+  font-size: 0.85rem;
+  transition: all 0.2s ease;
 }
 
 .btn-danger:hover {
-  background: #c0392b;
+  background: #e74c3c;
+  color: white;
+  border-color: #e74c3c;
 }
 </style>
