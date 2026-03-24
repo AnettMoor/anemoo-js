@@ -70,6 +70,26 @@ function formatDate(dateString: string): string {
   if (!dateString) return '';
   return new Date(dateString).toLocaleDateString();
 }
+
+function getCategoryName(categoryId: string): string {
+  const category = taskStore.categories.find(c => c.id === categoryId);
+  return category?.categoryName || 'No Category';
+}
+
+function getCategoryTag(categoryId: string): string | undefined {
+  const category = taskStore.categories.find(c => c.id === categoryId);
+  return category?.tag;
+}
+
+function getPriorityName(priorityId: string): string {
+  const priority = taskStore.priorities.find(p => p.id === priorityId);
+  return priority?.priorityName || 'No Priority';
+}
+
+function getPriorityTag(priorityId: string): string | undefined {
+  const priority = taskStore.priorities.find(p => p.id === priorityId);
+  return priority?.tag;
+}
 </script>
 
 <template>
@@ -143,6 +163,14 @@ function formatDate(dateString: string): string {
           <div class="task-content">
             <span class="task-name">{{ task.taskName }}</span>
             <span class="task-meta">
+              <span class="category-tag" :title="'Category: ' + getCategoryName(task.todoCategoryId)">
+                📁 {{ getCategoryName(task.todoCategoryId) }}
+                <span v-if="getCategoryTag(task.todoCategoryId)" class="tag">{{ getCategoryTag(task.todoCategoryId) }}</span>
+              </span>
+              <span class="priority-tag" :title="'Priority: ' + getPriorityName(task.todoPriorityId)">
+                ⚡ {{ getPriorityName(task.todoPriorityId) }}
+                <span v-if="getPriorityTag(task.todoPriorityId)" class="tag">{{ getPriorityTag(task.todoPriorityId) }}</span>
+              </span>
               <span v-if="task.dueDt" class="due-date">
                 📅 {{ formatDate(task.dueDt) }}
               </span>
@@ -330,6 +358,25 @@ function formatDate(dateString: string): string {
   gap: 1rem;
   font-size: 0.85rem;
   color: #95a5a6;
+  flex-wrap: wrap;
+  align-items: center;
+}
+
+.category-tag,
+.priority-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+}
+
+.tag {
+  background: #e0f2fe;
+  color: #0284c7;
+  padding: 0.125rem 0.5rem;
+  border-radius: 4px;
+  font-size: 0.7rem;
+  font-weight: 600;
+  text-transform: uppercase;
 }
 
 .due-date {
