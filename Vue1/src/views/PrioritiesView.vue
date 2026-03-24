@@ -16,6 +16,14 @@ const formData = ref<TodoPriorityCreate>({
   tag: ''
 });
 
+onMounted(async () => {
+  // Fetch tasks and priorities to check for related tasks before delete
+  await Promise.all([
+    taskStore.fetchPriorities(),
+    taskStore.fetchTasks(),
+  ]);
+});
+
 const resetForm = () => {
   formData.value = {
     priorityName: '',
@@ -58,8 +66,20 @@ const handleSubmit = async () => {
 };
 
 const handleDelete = async (id: string) => {
-  if (confirm('Are you sure you want to delete this priority?')) {
-    await taskStore.deletePriority(id);
+  if (!confirm('Are you sure you want to delete this priority?')) {
+    return;
+  }
+  
+  // Check if there are tasks using this priority
+  const relatedTasks = taskStore.tasks.filter(t => t.todoPriorityId === id);
+  if (relatedTasks.length > 0) {
+    alert(`Cannot delete this priority because it has ${relatedTasks.length} task(s) associated with it. Please delete or reassign the tasks first.`);
+    return;
+  }
+  
+  const result = await taskStore.deletePriority(id);
+  if (!result) {
+    alert('Failed to delete priority. ' + (taskStore.error || 'Please try again.'));
   }
 };
 
@@ -67,8 +87,12 @@ const cancelForm = () => {
   resetForm();
 };
 
-onMounted(() => {
-  taskStore.fetchPriorities();
+onMounted(async () => {
+  // Fetch tasks and priorities to check for related tasks before delete
+  await Promise.all([
+    taskStore.fetchPriorities(),
+    taskStore.fetchTasks(),
+  ]);
 });
 </script>
 
