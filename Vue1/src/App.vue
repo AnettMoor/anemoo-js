@@ -12,7 +12,6 @@ const authStore = useAuthStore();
       <router-link to="/tasks">Tasks</router-link>
       <router-link to="/categories">Categories</router-link>
       <router-link to="/priorities">Priorities</router-link>
-      <router-link to="/list">List Items</router-link>
       <button @click="authStore.logout()" class="logout-btn">Logout</button>
     </nav>
     <main class="app-main">
