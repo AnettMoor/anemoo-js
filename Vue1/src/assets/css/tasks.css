@@ -181,6 +181,26 @@
 /* Task Actions */
 .task-actions {
   margin-left: 1rem;
+  display: flex;
+  gap: 0.5rem;
+}
+
+.tasks-view .btn-edit {
+  padding: 0.5rem 0.875rem;
+  background: #f0f9ff;
+  color: #0369a1;
+  border: 1px solid #bae6fd;
+  border-radius: 6px;
+  cursor: pointer;
+  font-size: 0.85rem;
+  font-weight: 500;
+  transition: all 0.2s ease;
+}
+
+.tasks-view .btn-edit:hover {
+  background: #0369a1;
+  color: white;
+  border-color: #0369a1;
 }
 
 /* Buttons */
@@ -267,4 +287,57 @@
   padding: 0.25rem 0.75rem;
   border-radius: 20px;
   font-weight: 600;
+}
+
+/* Task Edit Form */
+.task-edit-form {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  width: 100%;
+  padding: 0.5rem 0;
+}
+
+.task-edit-form input,
+.task-edit-form select {
+  padding: 0.625rem 0.875rem;
+  border: 2px solid #e2e8f0;
+  border-radius: 6px;
+  font-size: 0.95rem;
+  background: #f8fafc;
+  transition: all 0.2s ease;
+}
+
+.task-edit-form input:focus,
+.task-edit-form select:focus {
+  outline: none;
+  border-color: #42b883;
+  background: white;
+}
+
+.task-edit-form input[type="text"] {
+  flex: 1;
+  min-width: 150px;
+}
+
+.task-edit-form select {
+  min-width: 130px;
+  cursor: pointer;
+}
+
+.task-edit-form .date-input {
+  min-width: 130px;
+  color: #2c3e50;
+}
+
+.edit-actions {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+}
+
+.edit-actions .btn-primary,
+.edit-actions .btn-secondary {
+  padding: 0.5rem 1rem;
+  font-size: 0.9rem;
 }
