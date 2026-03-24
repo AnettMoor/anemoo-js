@@ -33,11 +33,6 @@ onMounted(() => {
           <h3>Priorities</h3>
           <p>Set task priorities</p>
         </router-link>
-        
-        <router-link to="/list" class="nav-card">
-          <h3>List Items</h3>
-          <p>Simple checklist items</p>
-        </router-link>
       </nav>
       
       <button @click="authStore.logout()" class="logout-btn">Logout</button>
