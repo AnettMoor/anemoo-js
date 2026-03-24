@@ -4,3 +4,6 @@ services:
     container_name: Vue1
     ports:
       - "83:80"
+    dns:
+      - 8.8.8.8
+      - 8.8.4.4
