@@ -1,8 +1,0 @@
-deploy:
-  stage: deploy
-  only:
-    - main
-  tags:
-    - first
-  script:
-    - docker compose -p vue1 up --build --remove-orphans --detach

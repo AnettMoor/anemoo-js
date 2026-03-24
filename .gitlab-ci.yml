@@ -6,3 +6,4 @@ deploy:
     - first
   script:
     - docker compose -p javascript up --build --remove-orphans --detach
+    - cd Vue1 && docker compose -p vue1 up --build --remove-orphans --detach
