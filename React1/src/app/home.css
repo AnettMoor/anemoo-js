@@ -1,0 +1,133 @@
+/* Home View Styles */
+.home {
+  max-width: 1200px;
+  margin: 0 auto;
+}
+
+.home-nav {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+  gap: 1.5rem;
+  margin-bottom: 2rem;
+}
+
+.nav-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 2rem;
+  background: white;
+  border-radius: 12px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+  border: 1px solid #e1e4e8;
+  text-decoration: none;
+  transition: all 0.3s ease;
+}
+
+.nav-card:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
+  border-color: #42b883;
+}
+
+.nav-card-icon {
+  font-size: 2.5rem;
+  margin-bottom: 1rem;
+}
+
+.nav-card h3 {
+  margin: 0;
+  color: #2c3e50;
+  font-size: 1.25rem;
+  font-weight: 600;
+}
+
+.nav-card p {
+  margin: 0.5rem 0 0;
+  color: #606c76;
+  font-size: 0.9rem;
+}
+
+.home .logout-btn {
+  display: block;
+  width: 100%;
+  max-width: 200px;
+  margin: 2rem auto;
+  padding: 0.875rem 1.5rem;
+  background: #fef2f2;
+  color: #e74c3c;
+  border: 1px solid #fecaca;
+  border-radius: 8px;
+  cursor: pointer;
+  font-size: 1rem;
+  font-weight: 500;
+  transition: all 0.2s ease;
+}
+
+.home .logout-btn:hover {
+  background: #e74c3c;
+  color: white;
+  border-color: #e74c3c;
+}
+
+/* Auth Welcome (unauthenticated) */
+.auth-welcome {
+  max-width: 600px;
+  margin: 0 auto;
+  text-align: center;
+  padding: 3rem 2rem;
+  background: white;
+  border-radius: 16px;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.08);
+}
+
+.auth-welcome h1 {
+  margin: 0 0 1rem;
+  color: #2c3e50;
+  font-size: 2rem;
+  font-weight: 700;
+}
+
+.auth-welcome > p {
+  margin: 0 0 2rem;
+  color: #606c76;
+  font-size: 1.1rem;
+}
+
+.auth-features {
+  display: flex;
+  justify-content: center;
+  gap: 2rem;
+  margin-bottom: 2.5rem;
+  flex-wrap: wrap;
+}
+
+.auth-feature {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.auth-feature-icon {
+  font-size: 2rem;
+}
+
+.auth-feature span:last-child {
+  font-size: 0.9rem;
+  color: #606c76;
+  font-weight: 500;
+}
+
+.auth-links {
+  display: flex;
+  justify-content: center;
+  gap: 1rem;
+}
+
+.auth-links .btn-primary,
+.auth-links .btn-secondary {
+  padding: 0.875rem 2rem;
+  font-size: 1rem;
+}
