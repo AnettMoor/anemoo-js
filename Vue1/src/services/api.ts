@@ -22,6 +22,13 @@ const API_BASE = `/api/v${API_VERSION}`;
  * Base URL: /api/v1
  */
 class ApiService {
+  private refreshTokenCallback: (() => Promise<boolean>) | null = null;
+
+  // Set callback for token refresh (called by auth store)
+  setRefreshTokenCallback(callback: () => Promise<boolean>): void {
+    this.refreshTokenCallback = callback;
+  }
+
   private getHeaders(): HeadersInit {
     const token = localStorage.getItem('jwt_token');
     const headers: HeadersInit = {
@@ -38,11 +45,30 @@ class ApiService {
     return this.getHeaders();
   }
 
-  private async handleResponse<T>(response: Response): Promise<T> {
-    if (!response.ok) {
-      const error = await response.text();
-      throw new Error(error || `HTTP ${response.status}: ${response.statusText}`);
+  // Helper method to make authenticated requests with automatic token refresh
+  private async authenticatedFetch<T>(
+    url: string,
+    options: RequestInit,
+    retryCount = 0
+  ): Promise<T> {
+    const response = await fetch(url, {
+      ...options,
+      headers: this.getAuthHeaders(),
+    });
+
+    if (response.status === 401 && retryCount === 0 && this.refreshTokenCallback) {
+      console.log('Token expired, attempting refresh...');
+      const refreshed = await this.refreshTokenCallback();
+      if (refreshed) {
+        console.log('Token refreshed, retrying request...');
+        return this.authenticatedFetch<T>(url, options, retryCount + 1);
+      }
     }
+
+    return this.handleResponse<T>(response);
+  }
+
+  private async handleResponse<T>(response: Response): Promise<T> {
     
     // Handle empty responses (204 No Content)
     if (response.status === 204) {
@@ -130,57 +156,47 @@ class ApiService {
    * GET /api/v{version}/TodoCategories
    */
   async getTodoCategories(): Promise<TodoCategory[]> {
-    const response = await fetch(`${API_BASE}/TodoCategories`, {
+    return this.authenticatedFetch<TodoCategory[]>(`${API_BASE}/TodoCategories`, {
       method: 'GET',
-      headers: this.getAuthHeaders(),
     });
-    return this.handleResponse<TodoCategory[]>(response);
   }
 
   /**
    * POST /api/v{version}/TodoCategories
    */
   async createTodoCategory(category: TodoCategoryCreate): Promise<TodoCategory> {
-    const response = await fetch(`${API_BASE}/TodoCategories`, {
+    return this.authenticatedFetch<TodoCategory>(`${API_BASE}/TodoCategories`, {
       method: 'POST',
-      headers: this.getAuthHeaders(),
       body: JSON.stringify(category),
     });
-    return this.handleResponse<TodoCategory>(response);
   }
 
   /**
    * GET /api/v{version}/TodoCategories/{id}
    */
   async getTodoCategory(id: string): Promise<TodoCategory> {
-    const response = await fetch(`${API_BASE}/TodoCategories/${id}`, {
+    return this.authenticatedFetch<TodoCategory>(`${API_BASE}/TodoCategories/${id}`, {
       method: 'GET',
-      headers: this.getAuthHeaders(),
     });
-    return this.handleResponse<TodoCategory>(response);
   }
 
   /**
    * PUT /api/v{version}/TodoCategories/{id}
    */
   async updateTodoCategory(id: string, category: TodoCategoryEdit): Promise<TodoCategory> {
-    const response = await fetch(`${API_BASE}/TodoCategories/${id}`, {
+    return this.authenticatedFetch<TodoCategory>(`${API_BASE}/TodoCategories/${id}`, {
       method: 'PUT',
-      headers: this.getAuthHeaders(),
       body: JSON.stringify(category),
     });
-    return this.handleResponse<TodoCategory>(response);
   }
 
   /**
    * DELETE /api/v{version}/TodoCategories/{id}
    */
   async deleteTodoCategory(id: string): Promise<void> {
-    const response = await fetch(`${API_BASE}/TodoCategories/${id}`, {
+    return this.authenticatedFetch<void>(`${API_BASE}/TodoCategories/${id}`, {
       method: 'DELETE',
-      headers: this.getAuthHeaders(),
     });
-    return this.handleResponse<void>(response);
   }
 
   // ==================== TodoPriorities ====================
@@ -189,57 +205,47 @@ class ApiService {
    * GET /api/v{version}/TodoPriorities
    */
   async getTodoPriorities(): Promise<TodoPriority[]> {
-    const response = await fetch(`${API_BASE}/TodoPriorities`, {
+    return this.authenticatedFetch<TodoPriority[]>(`${API_BASE}/TodoPriorities`, {
       method: 'GET',
-      headers: this.getAuthHeaders(),
     });
-    return this.handleResponse<TodoPriority[]>(response);
   }
 
   /**
    * POST /api/v{version}/TodoPriorities
    */
   async createTodoPriority(priority: TodoPriorityCreate): Promise<TodoPriority> {
-    const response = await fetch(`${API_BASE}/TodoPriorities`, {
+    return this.authenticatedFetch<TodoPriority>(`${API_BASE}/TodoPriorities`, {
       method: 'POST',
-      headers: this.getAuthHeaders(),
       body: JSON.stringify(priority),
     });
-    return this.handleResponse<TodoPriority>(response);
   }
 
   /**
    * GET /api/v{version}/TodoPriorities/{id}
    */
   async getTodoPriority(id: string): Promise<TodoPriority> {
-    const response = await fetch(`${API_BASE}/TodoPriorities/${id}`, {
+    return this.authenticatedFetch<TodoPriority>(`${API_BASE}/TodoPriorities/${id}`, {
       method: 'GET',
-      headers: this.getAuthHeaders(),
     });
-    return this.handleResponse<TodoPriority>(response);
   }
 
   /**
    * PUT /api/v{version}/TodoPriorities/{id}
    */
   async updateTodoPriority(id: string, priority: TodoPriorityEdit): Promise<TodoPriority> {
-    const response = await fetch(`${API_BASE}/TodoPriorities/${id}`, {
+    return this.authenticatedFetch<TodoPriority>(`${API_BASE}/TodoPriorities/${id}`, {
       method: 'PUT',
-      headers: this.getAuthHeaders(),
       body: JSON.stringify(priority),
     });
-    return this.handleResponse<TodoPriority>(response);
   }
 
   /**
    * DELETE /api/v{version}/TodoPriorities/{id}
    */
   async deleteTodoPriority(id: string): Promise<void> {
-    const response = await fetch(`${API_BASE}/TodoPriorities/${id}`, {
+    return this.authenticatedFetch<void>(`${API_BASE}/TodoPriorities/${id}`, {
       method: 'DELETE',
-      headers: this.getAuthHeaders(),
     });
-    return this.handleResponse<void>(response);
   }
 
   // ==================== TodoTasks ====================
@@ -248,57 +254,47 @@ class ApiService {
    * GET /api/v{version}/TodoTasks
    */
   async getTodoTasks(): Promise<TodoTask[]> {
-    const response = await fetch(`${API_BASE}/TodoTasks`, {
+    return this.authenticatedFetch<TodoTask[]>(`${API_BASE}/TodoTasks`, {
       method: 'GET',
-      headers: this.getAuthHeaders(),
     });
-    return this.handleResponse<TodoTask[]>(response);
   }
 
   /**
    * POST /api/v{version}/TodoTasks
    */
   async createTodoTask(task: TodoTaskCreate): Promise<TodoTask> {
-    const response = await fetch(`${API_BASE}/TodoTasks`, {
+    return this.authenticatedFetch<TodoTask>(`${API_BASE}/TodoTasks`, {
       method: 'POST',
-      headers: this.getAuthHeaders(),
       body: JSON.stringify(task),
     });
-    return this.handleResponse<TodoTask>(response);
   }
 
   /**
    * GET /api/v{version}/TodoTasks/{id}
    */
   async getTodoTask(id: string): Promise<TodoTask> {
-    const response = await fetch(`${API_BASE}/TodoTasks/${id}`, {
+    return this.authenticatedFetch<TodoTask>(`${API_BASE}/TodoTasks/${id}`, {
       method: 'GET',
-      headers: this.getAuthHeaders(),
     });
-    return this.handleResponse<TodoTask>(response);
   }
 
   /**
    * PUT /api/v{version}/TodoTasks/{id}
    */
   async updateTodoTask(id: string, task: TodoTaskCreate): Promise<TodoTask> {
-    const response = await fetch(`${API_BASE}/TodoTasks/${id}`, {
+    return this.authenticatedFetch<TodoTask>(`${API_BASE}/TodoTasks/${id}`, {
       method: 'PUT',
-      headers: this.getAuthHeaders(),
       body: JSON.stringify(task),
     });
-    return this.handleResponse<TodoTask>(response);
   }
 
   /**
    * DELETE /api/v{version}/TodoTasks/{id}
    */
   async deleteTodoTask(id: string): Promise<void> {
-    const response = await fetch(`${API_BASE}/TodoTasks/${id}`, {
+    return this.authenticatedFetch<void>(`${API_BASE}/TodoTasks/${id}`, {
       method: 'DELETE',
-      headers: this.getAuthHeaders(),
     });
-    return this.handleResponse<void>(response);
   }
 }
 

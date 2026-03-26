@@ -16,11 +16,6 @@ onMounted(() => {
 <template>
   <div class="home">
     <div v-if="authStore.isAuthenticated">
-      <div class="welcome-header">
-        <h1>Welcome back, <span class="user-greeting">{{ authStore.firstName }}!</span></h1>
-        <p>Your productivity dashboard is ready</p>
-      </div>
-      
       <nav class="home-nav">
         <router-link to="/tasks" class="nav-card">
           <span class="nav-card-icon">✓</span>
