@@ -129,11 +129,30 @@ body {
   opacity: 0.9;
 }
 
+.nav-user-info {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  margin-left: auto;
+}
+
+.user-name {
+  color: rgba(255, 255, 255, 0.9);
+  font-size: 0.9rem;
+  font-weight: 500;
+  padding: 0.5rem 0.75rem;
+  background: rgba(255, 255, 255, 0.1);
+  border-radius: var(--radius-md);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+}
+
 .app-nav .logout-btn {
   display: flex;
   align-items: center;
   gap: 0.5rem;
-  margin-left: auto;
   padding: 0.625rem 1.25rem;
   background: rgba(255, 255, 255, 0.15);
   color: white;

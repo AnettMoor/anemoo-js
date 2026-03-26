@@ -77,6 +77,7 @@ export const useAuthStore = defineStore('auth', () => {
   }); //true if user has valid token
   const firstName = computed(() => user.value?.firstName ?? ''); //users first name or empty
   const lastName = computed(() => user.value?.lastName ?? ''); //users last name or empty
+  const email = computed(() => user.value?.email ?? ''); //users email or empty
 
   //ACTIONS
   //accept login credentials, clear previous errors
@@ -91,6 +92,10 @@ export const useAuthStore = defineStore('auth', () => {
       // Store JWT and refresh tokens tokens in localStorage
       localStorage.setItem('jwt_token', response.token);
       localStorage.setItem('refresh_token', response.refreshToken);
+      localStorage.setItem('firstName', response.firstName);
+      localStorage.setItem('lastName', response.lastName);
+      // Store the email used for login
+      localStorage.setItem('email', credentials.email);
       
       return true;
     } catch (e) {
@@ -151,6 +156,9 @@ export const useAuthStore = defineStore('auth', () => {
     user.value = null;
     localStorage.removeItem('jwt_token');
     localStorage.removeItem('refresh_token');
+    localStorage.removeItem('firstName');
+    localStorage.removeItem('lastName');
+    localStorage.removeItem('email');
   }
 
   function restoreSession(): void {
@@ -167,6 +175,7 @@ export const useAuthStore = defineStore('auth', () => {
           refreshToken,
           firstName: localStorage.getItem('firstName') || '',
           lastName: localStorage.getItem('lastName') || '',
+          email: localStorage.getItem('email') || '',
         };
       } else {
         // Token expired, clear it
@@ -186,6 +195,7 @@ export const useAuthStore = defineStore('auth', () => {
     isAuthenticated,
     firstName,
     lastName,
+    email,
     // Actions
     login,
     register,

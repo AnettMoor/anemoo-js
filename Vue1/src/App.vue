@@ -33,9 +33,12 @@ const handleLogout = () => {
           <span class="nav-icon">⚡</span> Priorities
         </router-link>
       </div>
-      <button @click="handleLogout" class="logout-btn">
-        <span>🚪</span> Logout
-      </button>
+      <div class="nav-user-info">
+        <span v-if="authStore.firstName" class="user-name">👤 {{ authStore.firstName }} {{ authStore.lastName }}</span>
+        <button @click="handleLogout" class="logout-btn">
+          <span>🚪</span> Logout
+        </button>
+      </div>
     </nav>
     <main class="app-main">
       <RouterView />

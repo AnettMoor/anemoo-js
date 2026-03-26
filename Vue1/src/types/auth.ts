@@ -17,6 +17,7 @@ export interface JwtResponse {
   refreshToken: string;
   firstName: string;
   lastName: string;
+  email?: string;
 }
 
 export interface RefreshTokenModel {
