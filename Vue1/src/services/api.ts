@@ -94,6 +94,18 @@ class ApiService {
       headers: this.getHeaders(),
       body: JSON.stringify(credentials),
     });
+    
+    // Handle error responses
+    if (!response.ok) {
+      const responseText = await response.text();
+      try {
+        const errorData = JSON.parse(responseText);
+        throw new Error(errorData.detail || errorData.title || errorData.message || JSON.stringify(errorData));
+      } catch (parseErr) {
+        throw new Error(responseText || `HTTP ${response.status}: ${response.statusText}`);
+      }
+    }
+    
     return this.handleResponse<JwtResponse>(response);
   }
 
