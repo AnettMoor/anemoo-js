@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import { ref } from 'vue';
+import { ref, computed } from 'vue';
 import { useRouter } from 'vue-router';
-import { useAuthStore } from '@/stores';
+import { useAuthStore, translateErrorMessage } from '@/stores';
 import '@/assets/css/register.css';
 
 const router = useRouter();
@@ -12,19 +12,27 @@ const password = ref('');
 const confirmPassword = ref('');
 const firstName = ref('');
 const lastName = ref('');
-const error = ref('');
 const success = ref(false);
 
-async function handleRegister() {
-  error.value = '';
-  
+const error = computed(() => translateErrorMessage(authStore.error));
+
+const validationError = ref('');
+
+function validatePasswords(): boolean {
   if (password.value !== confirmPassword.value) {
-    error.value = 'Passwords do not match';
-    return;
+    validationError.value = 'Passwords do not match';
+    return false;
   }
-  
   if (password.value.length < 6) {
-    error.value = 'Password must be at least 6 characters';
+    validationError.value = 'Password must be at least 6 characters';
+    return false;
+  }
+  validationError.value = '';
+  return true;
+}
+
+async function handleRegister() {
+  if (!validatePasswords()) {
     return;
   }
   
@@ -41,8 +49,6 @@ async function handleRegister() {
     setTimeout(() => {
       router.push('/login');
     }, 2000);
-  } else {
-    error.value = authStore.error || 'Registration failed';
   }
 }
 </script>
@@ -117,8 +123,14 @@ async function handleRegister() {
           />
         </div>
         
-        <div v-if="error" class="error-message">
-          {{ error }}
+        <div v-if="validationError" class="error-message">
+          <span class="error-icon">⚠️</span>
+          <span class="error-text">{{ validationError }}</span>
+        </div>
+        
+        <div v-else-if="error" class="error-message">
+          <span class="error-icon">⚠️</span>
+          <span class="error-text">{{ error }}</span>
         </div>
         
         <div v-if="success" class="success-message">

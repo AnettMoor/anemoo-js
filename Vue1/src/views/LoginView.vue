@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import { ref } from 'vue';
+import { ref, computed } from 'vue';
 import { useRouter, useRoute } from 'vue-router';
-import { useAuthStore } from '@/stores';
+import { useAuthStore, translateErrorMessage } from '@/stores';
 import '@/assets/css/login.css';
 
 const router = useRouter();
@@ -10,11 +10,10 @@ const authStore = useAuthStore();
 
 const email = ref('');
 const password = ref('');
-const error = ref('');
+
+const error = computed(() => translateErrorMessage(authStore.error));
 
 async function handleLogin() {
-  error.value = '';
-  
   const success = await authStore.login({
     email: email.value,
     password: password.value,
@@ -24,8 +23,6 @@ async function handleLogin() {
     // Redirect to requested page or home
     const redirect = route.query.redirect as string || '/';
     router.push(redirect);
-  } else {
-    error.value = authStore.error || 'Login failed';
   }
 }
 </script>
@@ -65,7 +62,8 @@ async function handleLogin() {
         </div>
         
         <div v-if="error" class="error-message">
-          {{ error }}
+          <span class="error-icon">⚠️</span>
+          <span class="error-text">{{ error }}</span>
         </div>
         
         <button type="submit" :disabled="authStore.loading" class="btn-primary">

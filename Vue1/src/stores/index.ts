@@ -1,3 +1,3 @@
 // Re-export all stores
-export { useAuthStore } from './auth';
+export { useAuthStore, translateErrorMessage } from './auth';
 export { useTaskStore } from './tasks';

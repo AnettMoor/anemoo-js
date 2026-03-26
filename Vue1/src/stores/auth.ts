@@ -19,6 +19,46 @@ function isTokenExpired(token: string): boolean {
   }
 }
 
+/**
+ * Translate technical API error messages into user-friendly messages
+ */
+export function translateErrorMessage(error: string | null): string {
+  if (!error) return '';
+  
+  // Handle array format from API: ["message"]
+  try {
+    const parsed = JSON.parse(error);
+    if (Array.isArray(parsed) && parsed.length > 0) {
+      error = parsed[0];
+    }
+  } catch {
+    // Not JSON, use as-is
+  }
+  
+  // Map technical messages to user-friendly ones
+  const errorMap: Record<string, string> = {
+    'User/Password problem!': 'Invalid email or password. Please check your credentials and try again.',
+    'User not found': 'No account found with this email address.',
+    'Invalid credentials': 'The email or password you entered is incorrect.',
+    'Account disabled': 'This account has been disabled. Please contact support.',
+    'Account locked': 'Your account has been locked due to too many failed attempts. Please try again later.',
+    'Email already exists': 'An account with this email already exists.',
+    'Password too short': 'Password must be at least 8 characters long.',
+    'Invalid email format': 'Please enter a valid email address.',
+  };
+  
+  // Check for partial matches
+  if (!error) return 'Something went wrong. Please try again or contact support if the problem persists.';
+  for (const [key, friendly] of Object.entries(errorMap)) {
+    if (error.toLowerCase().includes(key.toLowerCase())) {
+      return friendly;
+    }
+  }
+  
+  // Default fallback - still user-friendly but generic
+  return 'Something went wrong. Please try again or contact support if the problem persists.';
+}
+
 //create and export pinia store named auth
 export const useAuthStore = defineStore('auth', () => {
   //STATE
