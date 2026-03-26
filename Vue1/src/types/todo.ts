@@ -5,7 +5,7 @@ export interface TodoTask {
   taskName: string;
   taskSort: number;
   createdDt: string;
-  dueDt: string;
+  dueDt?: string;
   isCompleted: boolean;
   isArchived: boolean;
   todoCategoryId: string;

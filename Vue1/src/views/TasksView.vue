@@ -49,7 +49,7 @@ async function handleCreateTask() {
     taskName: newTaskName.value.trim(),
     taskSort: taskStore.tasks.length,
     createdDt: now,
-    dueDt: selectedDueDate.value || now,
+    dueDt: selectedDueDate.value || undefined,
     isCompleted: false,
     isArchived: false,
     todoCategoryId: selectedCategoryId.value,
@@ -104,7 +104,7 @@ async function saveEditTask() {
     taskName: editTaskName.value.trim(),
     todoCategoryId: editCategoryId.value,
     todoPriorityId: editPriorityId.value,
-    dueDt: editDueDate.value || new Date().toISOString(),
+    dueDt: editDueDate.value || undefined,
   };
   
   const result = await taskStore.updateTask(editingTaskId.value, task);
