@@ -1,11 +1,17 @@
 <script setup lang="ts">
-import { ref, onMounted } from 'vue';
+import { ref, computed, onMounted } from 'vue';
 import { useTaskStore } from '@/stores';
 import type { TodoTaskCreate } from '@/types';
 import '@/assets/css/tasks.css';
 
 const taskStore = useTaskStore();
 
+// Search/filter state
+const searchKeyword = ref('');
+const searchCategoryId = ref<string>('');
+const searchTag = ref<string>('');
+
+// Form state
 const newTaskName = ref('');
 const selectedCategoryId = ref<string>('');
 const selectedPriorityId = ref<string>('');
@@ -137,6 +143,53 @@ function getPriorityTag(priorityId: string): string | undefined {
   const priority = taskStore.priorities.find(p => p.id === priorityId);
   return priority?.tag;
 }
+
+// Filtered tasks based on search criteria
+const filteredTasks = computed(() => {
+  let result = taskStore.tasks;
+  
+  // Filter by keyword (search in task name)
+  if (searchKeyword.value.trim()) {
+    const keyword = searchKeyword.value.toLowerCase().trim();
+    result = result.filter(task => 
+      task.taskName.toLowerCase().includes(keyword)
+    );
+  }
+  
+  // Filter by category
+  if (searchCategoryId.value) {
+    result = result.filter(task => 
+      task.todoCategoryId === searchCategoryId.value
+    );
+  }
+  
+  // Filter by tag (from category)
+  if (searchTag.value) {
+    result = result.filter(task => {
+      const category = taskStore.categories.find(c => c.id === task.todoCategoryId);
+      return category?.tag === searchTag.value;
+    });
+  }
+  
+  return result;
+});
+
+// Get unique tags from categories
+const availableTags = computed(() => {
+  const tags = new Set<string>();
+  taskStore.categories.forEach(cat => {
+    if (cat.tag) {
+      tags.add(cat.tag);
+    }
+  });
+  return Array.from(tags);
+});
+
+function clearFilters() {
+  searchKeyword.value = '';
+  searchCategoryId.value = '';
+  searchTag.value = '';
+}
 </script>
 
 <template>
@@ -147,6 +200,35 @@ function getPriorityTag(priorityId: string): string | undefined {
         {{ showForm ? '✕ Cancel' : '+ New Task' }}
       </button>
     </header>
+    
+    <!-- Search/Filter Bar -->
+    <div class="search-filter-bar">
+      <input
+        v-model="searchKeyword"
+        type="text"
+        placeholder="🔍 Search tasks..."
+        class="search-input"
+      />
+      <select v-model="searchCategoryId" class="filter-select">
+        <option value="">All Categories</option>
+        <option v-for="cat in taskStore.categories" :key="cat.id" :value="cat.id">
+          {{ cat.categoryName }}
+        </option>
+      </select>
+      <select v-model="searchTag" class="filter-select">
+        <option value="">All Tags</option>
+        <option v-for="tag in availableTags" :key="tag" :value="tag">
+          {{ tag }}
+        </option>
+      </select>
+      <button 
+        v-if="searchKeyword || searchCategoryId || searchTag" 
+        @click="clearFilters" 
+        class="btn-clear"
+      >
+        ✕ Clear
+      </button>
+    </div>
     
     <!-- New Task Form -->
     <div v-if="showForm" class="task-form">
@@ -193,14 +275,15 @@ function getPriorityTag(priorityId: string): string | undefined {
     
     <!-- Task List -->
     <div v-else class="task-list">
-      <div v-if="taskStore.tasks.length === 0" class="empty">
+      <div v-if="filteredTasks.length === 0" class="empty">
         <span class="empty-icon">📝</span>
-        <p>No tasks yet. Create your first task!</p>
+        <p v-if="searchKeyword || searchCategoryId || searchTag">No tasks match your filters.</p>
+        <p v-else>No tasks yet. Create your first task!</p>
       </div>
       
       <ul v-else>
         <li 
-          v-for="task in taskStore.tasks" 
+          v-for="task in filteredTasks" 
           :key="task.id"
           :class="{ completed: task.isCompleted }"
         >
