@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import { AuthProvider, TaskProvider } from '@/context';
+import Header from '@/components/Header';
 import './globals.css';
 
 export const metadata: Metadata = {
@@ -17,6 +18,7 @@ export default function RootLayout({
       <body>
         <AuthProvider>
           <TaskProvider>
+            <Header />
             {children}
           </TaskProvider>
         </AuthProvider>

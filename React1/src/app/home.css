@@ -2,13 +2,19 @@
 .home {
   max-width: 1200px;
   margin: 0 auto;
+  min-height: calc(100vh - 120px);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: 2rem;
 }
 
 .home-nav {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+  display: flex;
+  justify-content: center;
   gap: 1.5rem;
   margin-bottom: 2rem;
+  flex-wrap: wrap;
 }
 
 .nav-card {
@@ -17,6 +23,7 @@
   align-items: center;
   justify-content: center;
   padding: 2rem;
+  min-width: 250px;
   background: white;
   border-radius: 12px;
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
@@ -74,7 +81,7 @@
 /* Auth Welcome (unauthenticated) */
 .auth-welcome {
   max-width: 600px;
-  margin: 0 auto;
+  margin: auto;
   text-align: center;
   padding: 3rem 2rem;
   background: white;
