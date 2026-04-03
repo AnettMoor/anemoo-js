@@ -111,17 +111,20 @@ export const useTaskStore = defineStore('tasks', () => {
   }
 
   async function createCategory(category: TodoCategoryCreate): Promise<TodoCategory | null> {
-    loading.value = true;
-    error.value = null;
+    loading.value = true; //show loading spinner in ui
+    error.value = null; //clear previous error messages
     
     try {
+      //call api service (post /api/v1/TodoCategories) to send category data to backend and wait response.
       const created = await api.createTodoCategory(category);
+      //add newly created category to local pinia state array so the ui updates
       categories.value.push(created);
       return created;
+      //if api fails
     } catch (e) {
       error.value = e instanceof Error ? e.message : 'Failed to create category';
       return null;
-    } finally {
+    } finally { //regardless of success or failure
       loading.value = false;
     }
   }

@@ -1,200 +1,259 @@
 <script setup lang="ts">
-import { ref, onMounted } from 'vue';
+import { ref, onMounted, inject } from 'vue';
 import { useTaskStore } from '@/stores';
-import type { TodoPriorityCreate } from '@/types';
+import type { TodoPriority } from '@/types';
 import '@/assets/css/priorities.css';
 
 const taskStore = useTaskStore();
 
-// Form state
+const toast = inject<{ show: (msg: string, type?: 'success' | 'error' | 'info' | 'warning') => void }>('toast');
+const confirmDialog = inject<(opts: { title?: string; message: string; confirmLabel?: string; danger?: boolean }) => Promise<boolean>>('confirm');
+
+// New priority form
 const showForm = ref(false);
-const isEditing = ref(false);
-const editingId = ref<string | null>(null);
-const formData = ref<TodoPriorityCreate>({
-  priorityName: '',
-  prioritySort: 0,
-  tag: ''
-});
+const newPriorityName = ref('');
+const newPriorityTag = ref('');
+const formError = ref('');
+
+// Edit state
+const editingPriorityId = ref<string | null>(null);
+const editPriorityName = ref('');
+const editPriorityTag = ref('');
+const editError = ref('');
 
 onMounted(async () => {
-  // Fetch tasks and priorities to check for related tasks before delete
-  await Promise.all([
-    taskStore.fetchPriorities(),
-    taskStore.fetchTasks(),
-  ]);
+  await taskStore.initialize();
 });
 
-const resetForm = () => {
-  formData.value = {
-    priorityName: '',
-    prioritySort: 0,
-    tag: ''
-  };
-  isEditing.value = false;
-  editingId.value = null;
-  showForm.value = false;
-};
+// ── Create ──────────────────────────────────────────────────────────────────
 
-const openCreateForm = () => {
-  resetForm();
-  showForm.value = true;
-};
-
-const openEditForm = (priority: { id: string; priorityName: string; prioritySort: number; tag?: string }) => {
-  formData.value = {
-    priorityName: priority.priorityName,
-    prioritySort: priority.prioritySort,
-    tag: priority.tag || ''
-  };
-  editingId.value = priority.id;
-  isEditing.value = true;
-  showForm.value = true;
-};
-
-const handleSubmit = async () => {
-  if (!formData.value.priorityName.trim()) {
+async function handleCreatePriority() {
+  formError.value = '';
+  if (!newPriorityName.value.trim()) {
+    formError.value = 'Priority name is required.';
     return;
   }
 
-  if (isEditing.value && editingId.value) {
-    await taskStore.updatePriority(editingId.value, formData.value);
+  const result = await taskStore.createPriority({
+    id: crypto.randomUUID(),
+    priorityName: newPriorityName.value.trim(),
+    prioritySort: taskStore.priorities.length,
+    tag: newPriorityTag.value.trim() || undefined,
+  });
+
+  if (result) {
+    newPriorityName.value = '';
+    newPriorityTag.value = '';
+    showForm.value = false;
+    toast?.show('Priority created!', 'success');
   } else {
-    await taskStore.createPriority(formData.value);
+    formError.value = taskStore.error ?? 'Failed to create priority.';
   }
-  
-  resetForm();
-};
+}
 
-const handleDelete = async (id: string) => {
-  if (!confirm('Are you sure you want to delete this priority?')) {
+// ── Edit ─────────────────────────────────────────────────────────────────────
+
+function startEdit(prio: TodoPriority) {
+  editingPriorityId.value = prio.id;
+  editPriorityName.value = prio.priorityName;
+  editPriorityTag.value = prio.tag ?? '';
+  editError.value = '';
+}
+
+function cancelEdit() {
+  editingPriorityId.value = null;
+  editPriorityName.value = '';
+  editPriorityTag.value = '';
+  editError.value = '';
+}
+
+async function saveEdit() {
+  editError.value = '';
+  if (!editingPriorityId.value) return;
+  if (!editPriorityName.value.trim()) {
+    editError.value = 'Priority name is required.';
     return;
   }
-  
-  // Check if there are tasks using this priority
-  const relatedTasks = taskStore.tasks.filter(t => t.todoPriorityId === id);
-  if (relatedTasks.length > 0) {
-    alert(`Cannot delete this priority because it has ${relatedTasks.length} task(s) associated with it. Please delete or reassign the tasks first.`);
-    return;
-  }
-  
-  const result = await taskStore.deletePriority(id);
-  if (!result) {
-    alert('Failed to delete priority. ' + (taskStore.error || 'Please try again.'));
-  }
-};
 
-const cancelForm = () => {
-  resetForm();
-};
+  const existing = taskStore.priorities.find(p => p.id === editingPriorityId.value);
+  const result = await taskStore.updatePriority(editingPriorityId.value, {
+    id: editingPriorityId.value,
+    priorityName: editPriorityName.value.trim(),
+    prioritySort: existing?.prioritySort ?? 0,
+    tag: editPriorityTag.value.trim() || undefined,
+  });
 
-onMounted(async () => {
-  // Fetch tasks and priorities to check for related tasks before delete
-  await Promise.all([
-    taskStore.fetchPriorities(),
-    taskStore.fetchTasks(),
-  ]);
-});
+  if (result) {
+    cancelEdit();
+    toast?.show('Priority updated!', 'success');
+  } else {
+    editError.value = taskStore.error ?? 'Failed to update priority.';
+  }
+}
+
+// ── Delete ───────────────────────────────────────────────────────────────────
+
+async function handleDeletePriority(id: string) {
+  const confirmed = await confirmDialog?.({
+    title: 'Delete Priority',
+    message: 'Are you sure you want to delete this priority? Tasks using it may be affected.',
+    confirmLabel: 'Delete',
+    danger: true,
+  });
+  if (!confirmed) return;
+
+  const ok = await taskStore.deletePriority(id);
+  if (ok) {
+    toast?.show('Priority deleted.', 'success');
+  } else {
+    toast?.show(taskStore.error ?? 'Failed to delete priority.', 'error');
+  }
+}
+
+// ── Helpers ──────────────────────────────────────────────────────────────────
+
+const PRIORITY_COLORS = ['#22c55e', '#3b82f6', '#f59e0b', '#ef4444', '#8b5cf6', '#ec4899'];
+
+function getPriorityColor(index: number): string {
+  return PRIORITY_COLORS[index % PRIORITY_COLORS.length] ?? '#94a3b8';
+}
 </script>
 
 <template>
   <div class="priorities-view">
     <header class="view-header">
       <h1>⚡ Priorities</h1>
-      <button v-if="!showForm" @click="openCreateForm" class="btn-primary">
-        + Add Priority
+      <button @click="showForm = !showForm" class="btn-secondary">
+        {{ showForm ? '✕ Cancel' : '+ New Priority' }}
       </button>
     </header>
-    
-    <!-- Error Message -->
-    <div v-if="taskStore.error" class="error">
+
+    <!-- New Priority Form -->
+    <Transition name="slide-down">
+      <div v-if="showForm" class="priority-form card">
+        <h3 class="form-title">✨ New Priority</h3>
+        <form @submit.prevent="handleCreatePriority">
+          <div class="form-row-2">
+            <div class="form-group">
+              <label for="newPriorityName">Priority Name *</label>
+              <input
+                id="newPriorityName"
+                v-model="newPriorityName"
+                type="text"
+                placeholder="e.g. High, Medium, Low…"
+                required
+              />
+            </div>
+            <div class="form-group">
+              <label for="newPriorityTag">Tag (optional)</label>
+              <input
+                id="newPriorityTag"
+                v-model="newPriorityTag"
+                type="text"
+                placeholder="e.g. critical, normal…"
+              />
+            </div>
+          </div>
+          <div v-if="formError" class="error-banner">
+            <span class="error-icon">⚠️</span>
+            <span>{{ formError }}</span>
+          </div>
+          <div class="form-actions">
+            <button type="submit" :disabled="taskStore.loading" class="btn-primary">
+              <span v-if="taskStore.loading" class="spinner"></span>
+              Add Priority
+            </button>
+            <button type="button" @click="showForm = false" class="btn-secondary">Cancel</button>
+          </div>
+        </form>
+      </div>
+    </Transition>
+
+    <!-- Loading -->
+    <div v-if="taskStore.loading && !editingPriorityId" class="loading">
+      <span class="empty-icon">⏳</span>
+      <p>Loading priorities…</p>
+    </div>
+
+    <!-- Error -->
+    <div v-else-if="taskStore.error && !editingPriorityId" class="error-state">
       ⚠️ {{ taskStore.error }}
     </div>
-    
-    <!-- Form -->
-    <div v-if="showForm" class="priority-form">
-      <h3>{{ isEditing ? '✏️ Edit Priority' : '✨ New Priority' }}</h3>
-      <form @submit.prevent="handleSubmit">
-        <div class="form-group">
-          <label for="priorityName">Priority Name *</label>
-          <input 
-            id="priorityName" 
-            v-model="formData.priorityName" 
-            type="text" 
-            required 
-            placeholder="e.g., High, Medium, Low"
-          />
-        </div>
-        
-        <div class="form-group">
-          <label for="prioritySort">Sort Order</label>
-          <input 
-            id="prioritySort" 
-            v-model.number="formData.prioritySort" 
-            type="number" 
-          />
-        </div>
-        
-        <div class="form-group">
-          <label for="tag">Tag</label>
-          <input 
-            id="tag" 
-            v-model="formData.tag" 
-            type="text" 
-            placeholder="Optional tag"
-          />
-        </div>
-        
-        <div class="form-actions">
-          <button type="submit" class="btn-primary">
-            {{ isEditing ? '✓ Update' : '+ Create' }}
-          </button>
-          <button type="button" @click="cancelForm" class="btn-secondary">
-            Cancel
-          </button>
-        </div>
-      </form>
-    </div>
-    
-    <!-- Loading State -->
-    <div v-if="taskStore.loading" class="loading">
-      <span class="empty-icon">⏳</span>
-      <p>Loading priorities...</p>
-    </div>
-    
-    <!-- Priority List -->
+
+    <!-- Priority list -->
     <div v-else class="priority-list">
       <div v-if="taskStore.priorities.length === 0" class="empty">
-        <span class="empty-icon">🎯</span>
-        <p>No priorities found.</p>
-        <button @click="openCreateForm" class="btn-primary">
-          Create your first priority
-        </button>
+        <span class="empty-icon">⚡</span>
+        <p>No priorities yet. Create your first one!</p>
       </div>
-      
-      <ul v-else>
-        <li v-for="priority in taskStore.priorities" :key="priority.id">
-          <div class="priority-content">
-            <span class="priority-icon">⚡</span>
-            <span class="priority-name">{{ priority.priorityName }}</span>
-            <span class="priority-meta">
-              <span>Sort: {{ priority.prioritySort }}</span>
-              <span v-if="priority.tag" class="tag">{{ priority.tag }}</span>
-            </span>
-          </div>
-          <div class="priority-actions">
-            <button @click="openEditForm(priority)" class="btn-edit">
-              ✏️ Edit
-            </button>
-            <button @click="handleDelete(priority.id)" class="btn-delete">
-              🗑️ Delete
-            </button>
-          </div>
-        </li>
-      </ul>
+
+      <div v-else class="priority-grid">
+        <div
+          v-for="(prio, index) in taskStore.priorities"
+          :key="prio.id"
+          class="priority-card card"
+        >
+          <!-- Edit mode -->
+          <template v-if="editingPriorityId === prio.id">
+            <div class="priority-edit-form">
+              <div class="form-row-2">
+                <div class="form-group">
+                  <label>Priority Name *</label>
+                  <input v-model="editPriorityName" type="text" placeholder="Priority name" />
+                </div>
+                <div class="form-group">
+                  <label>Tag</label>
+                  <input v-model="editPriorityTag" type="text" placeholder="Tag (optional)" />
+                </div>
+              </div>
+              <div v-if="editError" class="error-banner">
+                <span class="error-icon">⚠️</span>
+                <span>{{ editError }}</span>
+              </div>
+              <div class="edit-actions">
+                <button @click="saveEdit" :disabled="taskStore.loading" class="btn-primary">
+                  <span v-if="taskStore.loading" class="spinner"></span>
+                  💾 Save
+                </button>
+                <button @click="cancelEdit" class="btn-secondary">✕ Cancel</button>
+              </div>
+            </div>
+          </template>
+
+          <!-- View mode -->
+          <template v-else>
+            <div class="priority-card-body">
+              <div
+                class="priority-color-dot"
+                :style="{ background: getPriorityColor(index) }"
+              ></div>
+              <div class="priority-info">
+                <h3 class="priority-name">{{ prio.priorityName }}</h3>
+                <div class="priority-meta">
+                  <span v-if="prio.tag" class="priority-tag">{{ prio.tag }}</span>
+                  <span class="priority-sort">Sort: {{ prio.prioritySort }}</span>
+                </div>
+              </div>
+            </div>
+            <div class="priority-actions">
+              <button @click="startEdit(prio)" class="btn-edit">✏️ Edit</button>
+              <button @click="handleDeletePriority(prio.id)" class="btn-danger">🗑️</button>
+            </div>
+          </template>
+        </div>
+      </div>
     </div>
   </div>
 </template>
 
 <style scoped>
-/* Component-specific styles moved to src/assets/css/priorities.css */
+.slide-down-enter-active,
+.slide-down-leave-active {
+  transition: all 0.3s ease;
+}
+.slide-down-enter-from,
+.slide-down-leave-to {
+  opacity: 0;
+  transform: translateY(-12px);
+}
 </style>

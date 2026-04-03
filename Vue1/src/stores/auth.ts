@@ -1,10 +1,13 @@
 import { defineStore } from 'pinia';
 import { ref, computed } from 'vue';
-import { api } from '@/services'; //api service instance for making http requests (login,register etc)
-//import typescript definitions for type safety
+import { api } from '@/services';
 import type { Login, Register, JwtResponse, RefreshTokenModel } from '@/types';
 
-// Helper to check if token is expired
+// ---------------------------------------------------------------------------
+// Helpers
+// ---------------------------------------------------------------------------
+
+/** Returns true if the JWT is expired or unparseable. */
 function isTokenExpired(token: string): boolean {
   try {
     const parts = token.split('.');
@@ -12,30 +15,35 @@ function isTokenExpired(token: string): boolean {
     const part = parts[1];
     if (!part) return true;
     const payload = JSON.parse(atob(part));
-    // exp is in seconds, Date.now() is in milliseconds
+    // exp is in seconds; Date.now() is in milliseconds
     return payload.exp * 1000 < Date.now();
   } catch {
-    return true; // If we can't parse, consider it expired
+    return true;
   }
 }
 
 /**
- * Translate technical API error messages into user-friendly messages
+ * Translate technical API error messages into user-friendly messages.
+ * If no mapping is found the original message is returned so real backend
+ * validation errors (e.g. password complexity rules) are visible to the user.
  */
 export function translateErrorMessage(error: string | null): string {
   if (!error) return '';
-  
-  // Handle array format from API: ["message"]
+
+  // Unwrap array format from API: ["message"]
+  let msg = error;
   try {
     const parsed = JSON.parse(error);
-    if (Array.isArray(parsed) && parsed.length > 0) {
-      error = parsed[0];
+    if (Array.isArray(parsed) && parsed.length > 0 && typeof parsed[0] === 'string') {
+      msg = parsed[0];
     }
   } catch {
-    // Not JSON, use as-is
+    // Not JSON — use as-is
   }
-  
-  // Map technical messages to user-friendly ones
+
+  if (!msg) return 'Something went wrong. Please try again.';
+
+  // Map well-known technical messages to friendlier wording
   const errorMap: Record<string, string> = {
     'User/Password problem!': 'Invalid email or password. Please check your credentials and try again.',
     'User not found': 'No account found with this email address.',
@@ -46,57 +54,55 @@ export function translateErrorMessage(error: string | null): string {
     'Password too short': 'Password must be at least 8 characters long.',
     'Invalid email format': 'Please enter a valid email address.',
   };
-  
-  // Check for partial matches
-  if (!error) return 'Something went wrong. Please try again or contact support if the problem persists.';
+
   for (const [key, friendly] of Object.entries(errorMap)) {
-    if (error.toLowerCase().includes(key.toLowerCase())) {
+    if (msg.toLowerCase().includes(key.toLowerCase())) {
       return friendly;
     }
   }
-  
-  // Default fallback - still user-friendly but generic
-  return 'Something went wrong. Please try again or contact support if the problem persists.';
+
+  // Return the real message — it may contain useful backend validation info
+  return msg;
 }
 
-//create and export pinia store named auth
+// ---------------------------------------------------------------------------
+// Store
+// ---------------------------------------------------------------------------
+
 export const useAuthStore = defineStore('auth', () => {
-  //STATE
-  //authenticated user (null if logged out)
-  const user = ref<JwtResponse | null>(null); //current
-  //state for async operations
+  // State
+  const user = ref<JwtResponse | null>(null);
   const loading = ref(false);
-  //message (null if no error)
   const error = ref<string | null>(null);
 
-  //GETTERS
+  // Getters
   const isAuthenticated = computed(() => {
     if (!user.value?.token) return false;
-    // Also check if token is not expired
     return !isTokenExpired(user.value.token);
-  }); //true if user has valid token
-  const firstName = computed(() => user.value?.firstName ?? ''); //users first name or empty
-  const lastName = computed(() => user.value?.lastName ?? ''); //users last name or empty
-  const email = computed(() => user.value?.email ?? ''); //users email or empty
+  });
+  const firstName = computed(() => user.value?.firstName ?? '');
+  const lastName = computed(() => user.value?.lastName ?? '');
+  const email = computed(() => user.value?.email ?? '');
 
-  //ACTIONS
-  //accept login credentials, clear previous errors
+  // ---------------------------------------------------------------------------
+  // Actions
+  // ---------------------------------------------------------------------------
+
   async function login(credentials: Login): Promise<boolean> {
     loading.value = true;
     error.value = null;
-    
+
     try {
       const response = await api.login(credentials);
       user.value = response;
-      
-      // Store JWT and refresh tokens tokens in localStorage
+
       localStorage.setItem('jwt_token', response.token);
       localStorage.setItem('refresh_token', response.refreshToken);
       localStorage.setItem('firstName', response.firstName);
       localStorage.setItem('lastName', response.lastName);
-      // Store the email used for login
-      localStorage.setItem('email', credentials.email);
-      
+      // Prefer the email returned by the server; fall back to what the user typed
+      localStorage.setItem('email', response.email ?? credentials.email);
+
       return true;
     } catch (e) {
       error.value = e instanceof Error ? e.message : 'Login failed';
@@ -106,14 +112,13 @@ export const useAuthStore = defineStore('auth', () => {
     }
   }
 
-  //accepts registration data, calls api register endpoint
   async function register(data: Register): Promise<boolean> {
     loading.value = true;
     error.value = null;
-    
+
     try {
       await api.register(data);
-      return true; //sucess
+      return true;
     } catch (e) {
       error.value = e instanceof Error ? e.message : 'Registration failed';
       return false;
@@ -123,35 +128,26 @@ export const useAuthStore = defineStore('auth', () => {
   }
 
   async function refreshToken(): Promise<boolean> {
-    //retrieves tokens from localstorage
     const jwt = localStorage.getItem('jwt_token');
-    const refreshToken = localStorage.getItem('refresh_token');
-    
-    if (!jwt || !refreshToken) {
-      return false;
-    }
-    
+    const storedRefreshToken = localStorage.getItem('refresh_token');
+
+    if (!jwt || !storedRefreshToken) return false;
+
     try {
-      //all api to refresh jwt token
-      const model: RefreshTokenModel = {
-        jwt,
-        refreshToken,
-      };
-      
+      const model: RefreshTokenModel = { jwt, refreshToken: storedRefreshToken };
       const response = await api.refreshToken(model);
+
       user.value = response;
-      
       localStorage.setItem('jwt_token', response.token);
       localStorage.setItem('refresh_token', response.refreshToken);
-      
+
       return true;
-    } catch (e) {
+    } catch {
       logout();
       return false;
     }
   }
 
-  //clear user state, remove tokens from localstorage
   function logout(): void {
     user.value = null;
     localStorage.removeItem('jwt_token');
@@ -161,31 +157,32 @@ export const useAuthStore = defineStore('auth', () => {
     localStorage.removeItem('email');
   }
 
-  function restoreSession(): void {
-    //check if tokens exist in localstorage on page load
+  /**
+   * Restore the session from localStorage on page load.
+   * If the JWT is expired but a refresh token exists, attempt a silent refresh
+   * so the user is not unnecessarily logged out.
+   */
+  async function restoreSession(): Promise<void> {
     const token = localStorage.getItem('jwt_token');
-    const refreshToken = localStorage.getItem('refresh_token');
-    
-    //if tokens found = restore user session
-    if (token && refreshToken) {
-      // Check if token is not expired before restoring
-      if (!isTokenExpired(token)) {
-        user.value = {
-          token,
-          refreshToken,
-          firstName: localStorage.getItem('firstName') || '',
-          lastName: localStorage.getItem('lastName') || '',
-          email: localStorage.getItem('email') || '',
-        };
-      } else {
-        // Token expired, clear it
-        localStorage.removeItem('jwt_token');
-        localStorage.removeItem('refresh_token');
-      }
+    const storedRefreshToken = localStorage.getItem('refresh_token');
+
+    if (!token || !storedRefreshToken) return;
+
+    if (!isTokenExpired(token)) {
+      // Token is still valid — restore immediately
+      user.value = {
+        token,
+        refreshToken: storedRefreshToken,
+        firstName: localStorage.getItem('firstName') ?? '',
+        lastName: localStorage.getItem('lastName') ?? '',
+        email: localStorage.getItem('email') ?? '',
+      };
+    } else {
+      // Token expired — try a silent refresh before giving up
+      await refreshToken();
     }
   }
 
-  // expose state, getters, actions for use in Vue components.
   return {
     // State
     user,

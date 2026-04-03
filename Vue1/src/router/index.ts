@@ -1,7 +1,6 @@
 import { createRouter, createWebHistory } from 'vue-router';
 import { useAuthStore } from '@/stores';
 
-// Route views (to be created)
 import HomeView from '@/views/HomeView.vue';
 import LoginView from '@/views/LoginView.vue';
 import RegisterView from '@/views/RegisterView.vue';
@@ -16,6 +15,7 @@ const router = createRouter({
       path: '/',
       name: 'home',
       component: HomeView,
+      meta: { requiresAuth: true },
     },
     {
       path: '/login',
@@ -47,25 +47,23 @@ const router = createRouter({
       component: PrioritiesView,
       meta: { requiresAuth: true },
     },
-
   ],
 });
 
-// Navigation guard for authentication
-router.beforeEach((to, from) => {
+// Navigation guard — runs before every route change
+router.beforeEach((to) => {
   const authStore = useAuthStore();
-  
-  // Check if route requires authentication
+
+  // Protected route: redirect unauthenticated users to login
   if (to.meta.requiresAuth && !authStore.isAuthenticated) {
-    // Redirect to login with return URL
     return { name: 'login', query: { redirect: to.fullPath } };
   }
-  
-  // Redirect authenticated users away from guest-only pages (login/register)
+
+  // Guest-only route: redirect authenticated users to home
   if (to.meta.guest && authStore.isAuthenticated) {
     return { name: 'home' };
   }
-  
+
   return true;
 });
 

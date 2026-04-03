@@ -1,57 +1,63 @@
 <script setup lang="ts">
-import { ref, computed, onMounted } from 'vue';
+import { ref, computed, onMounted, inject } from 'vue';
 import { useTaskStore } from '@/stores';
-import type { TodoTaskCreate } from '@/types';
+import type { TodoTask, TodoTaskCreate } from '@/types';
 import '@/assets/css/tasks.css';
 
 const taskStore = useTaskStore();
 
+// Injected from App.vue
+const toast = inject<{ show: (msg: string, type?: 'success' | 'error' | 'info' | 'warning') => void }>('toast');
+const confirmDialog = inject<(opts: { title?: string; message: string; confirmLabel?: string; danger?: boolean }) => Promise<boolean>>('confirm');
+
 // Search/filter state
 const searchKeyword = ref('');
-const searchCategoryId = ref<string>('');
-const searchTag = ref<string>('');
+const searchCategoryId = ref('');
+const searchTag = ref('');
 
-// Form state
-const newTaskName = ref('');
-const selectedCategoryId = ref<string>('');
-const selectedPriorityId = ref<string>('');
-const selectedDueDate = ref<string>('');
+// New task form state
 const showForm = ref(false);
-const editingTaskId = ref<string | null>(null);
+const newTaskName = ref('');
+const selectedCategoryId = ref('');
+const selectedPriorityId = ref('');
+const selectedDueDate = ref('');
+const formError = ref('');
 
 // Edit state
+const editingTaskId = ref<string | null>(null);
 const editTaskName = ref('');
-const editCategoryId = ref<string>('');
-const editPriorityId = ref<string>('');
-const editDueDate = ref<string>('');
+const editCategoryId = ref('');
+const editPriorityId = ref('');
+const editDueDate = ref('');
+const editError = ref('');
 
 onMounted(async () => {
   await taskStore.initialize();
-  // Set default selections if available
-  const firstCat = taskStore.categories[0];
-  const firstPrio = taskStore.priorities[0];
-  if (firstCat) {
-    selectedCategoryId.value = firstCat.id;
-  }
-  if (firstPrio) {
-    selectedPriorityId.value = firstPrio.id;
-  }
+  // Pre-select first available category and priority
+  if (taskStore.categories[0]) selectedCategoryId.value = taskStore.categories[0].id;
+  if (taskStore.priorities[0]) selectedPriorityId.value = taskStore.priorities[0].id;
 });
 
+// ── Create ──────────────────────────────────────────────────────────────────
+
 async function handleCreateTask() {
-  if (!newTaskName.value.trim()) return;
-  
-  if (!selectedCategoryId.value || !selectedPriorityId.value) {
-    alert('Please select a category and priority.');
+  formError.value = '';
+  if (!newTaskName.value.trim()) {
+    formError.value = 'Task name is required.';
     return;
   }
-  
-  // Generate UUID for the task
-  const uuid = crypto.randomUUID();
+  if (!selectedCategoryId.value) {
+    formError.value = 'Please select a category.';
+    return;
+  }
+  if (!selectedPriorityId.value) {
+    formError.value = 'Please select a priority.';
+    return;
+  }
+
   const now = new Date().toISOString();
-  
   const task: TodoTaskCreate = {
-    id: uuid,
+    id: crypto.randomUUID(),
     taskName: newTaskName.value.trim(),
     taskSort: taskStore.tasks.length,
     createdDt: now,
@@ -62,31 +68,52 @@ async function handleCreateTask() {
     todoPriorityId: selectedPriorityId.value,
     syncDt: now,
   };
-  
+
   const result = await taskStore.createTask(task);
   if (result) {
     newTaskName.value = '';
     selectedDueDate.value = '';
     showForm.value = false;
+    toast?.show('Task created!', 'success');
+  } else {
+    formError.value = taskStore.error ?? 'Failed to create task.';
   }
 }
+
+// ── Toggle complete ──────────────────────────────────────────────────────────
 
 async function handleToggleComplete(id: string) {
   await taskStore.toggleTaskComplete(id);
 }
 
+// ── Delete ───────────────────────────────────────────────────────────────────
+
 async function handleDeleteTask(id: string) {
-  if (confirm('Are you sure you want to delete this task?')) {
-    await taskStore.deleteTask(id);
+  const confirmed = await confirmDialog?.({
+    title: 'Delete Task',
+    message: 'Are you sure you want to delete this task? This cannot be undone.',
+    confirmLabel: 'Delete',
+    danger: true,
+  });
+  if (!confirmed) return;
+
+  const ok = await taskStore.deleteTask(id);
+  if (ok) {
+    toast?.show('Task deleted.', 'success');
+  } else {
+    toast?.show(taskStore.error ?? 'Failed to delete task.', 'error');
   }
 }
 
-function startEditTask(task: any) {
+// ── Edit ─────────────────────────────────────────────────────────────────────
+
+function startEditTask(task: TodoTask) {
   editingTaskId.value = task.id;
   editTaskName.value = task.taskName;
   editCategoryId.value = task.todoCategoryId;
   editPriorityId.value = task.todoPriorityId;
-  editDueDate.value = task.dueDt ? task.dueDt.split('T')[0] : '';
+  editDueDate.value = task.dueDt ? (task.dueDt.split('T')[0] ?? '') : '';
+  editError.value = '';
 }
 
 function cancelEditTask() {
@@ -95,93 +122,105 @@ function cancelEditTask() {
   editCategoryId.value = '';
   editPriorityId.value = '';
   editDueDate.value = '';
+  editError.value = '';
 }
 
 async function saveEditTask() {
-  if (!editingTaskId.value || !editTaskName.value.trim()) return;
-  
-  if (!editCategoryId.value || !editPriorityId.value) {
-    alert('Please select a category and priority.');
+  editError.value = '';
+  if (!editingTaskId.value) return;
+  if (!editTaskName.value.trim()) {
+    editError.value = 'Task name is required.';
     return;
   }
-  
+  if (!editCategoryId.value) {
+    editError.value = 'Please select a category.';
+    return;
+  }
+  if (!editPriorityId.value) {
+    editError.value = 'Please select a priority.';
+    return;
+  }
+
+  // Preserve all existing server-side fields
+  const existing = taskStore.tasks.find(t => t.id === editingTaskId.value);
+  if (!existing) return;
+
+  const now = new Date().toISOString();
   const task: TodoTaskCreate = {
     id: editingTaskId.value,
     taskName: editTaskName.value.trim(),
+    taskSort: existing.taskSort,
+    createdDt: existing.createdDt,
+    dueDt: editDueDate.value || undefined,
+    isCompleted: existing.isCompleted,
+    isArchived: existing.isArchived,
     todoCategoryId: editCategoryId.value,
     todoPriorityId: editPriorityId.value,
-    dueDt: editDueDate.value || undefined,
+    syncDt: now,
   };
-  
+
   const result = await taskStore.updateTask(editingTaskId.value, task);
   if (result) {
     cancelEditTask();
+    toast?.show('Task updated!', 'success');
+  } else {
+    editError.value = taskStore.error ?? 'Failed to update task.';
   }
 }
 
-function formatDate(dateString: string): string {
+// ── Helpers ──────────────────────────────────────────────────────────────────
+
+function formatDate(dateString: string | undefined): string {
   if (!dateString) return '';
   return new Date(dateString).toLocaleDateString('en-GB');
 }
 
-function getCategoryName(categoryId: string): string {
-  const category = taskStore.categories.find(c => c.id === categoryId);
-  return category?.categoryName || 'No Category';
+function isOverdue(dueDt: string | undefined): boolean {
+  if (!dueDt) return false;
+  return new Date(dueDt) < new Date();
 }
 
-function getCategoryTag(categoryId: string): string | undefined {
-  const category = taskStore.categories.find(c => c.id === categoryId);
-  return category?.tag;
+function getCategoryName(id: string): string {
+  return taskStore.categories.find(c => c.id === id)?.categoryName ?? 'No Category';
 }
 
-function getPriorityName(priorityId: string): string {
-  const priority = taskStore.priorities.find(p => p.id === priorityId);
-  return priority?.priorityName || 'No Priority';
+function getCategoryTag(id: string): string | undefined {
+  return taskStore.categories.find(c => c.id === id)?.tag;
 }
 
-function getPriorityTag(priorityId: string): string | undefined {
-  const priority = taskStore.priorities.find(p => p.id === priorityId);
-  return priority?.tag;
+function getPriorityName(id: string): string {
+  return taskStore.priorities.find(p => p.id === id)?.priorityName ?? 'No Priority';
 }
 
-// Filtered tasks based on search criteria
+function getPriorityTag(id: string): string | undefined {
+  return taskStore.priorities.find(p => p.id === id)?.tag;
+}
+
+// ── Filtering ────────────────────────────────────────────────────────────────
+
 const filteredTasks = computed(() => {
   let result = taskStore.tasks;
-  
-  // Filter by keyword (search in task name)
+
   if (searchKeyword.value.trim()) {
-    const keyword = searchKeyword.value.toLowerCase().trim();
-    result = result.filter(task => 
-      task.taskName.toLowerCase().includes(keyword)
-    );
+    const kw = searchKeyword.value.toLowerCase().trim();
+    result = result.filter(t => t.taskName.toLowerCase().includes(kw));
   }
-  
-  // Filter by category
   if (searchCategoryId.value) {
-    result = result.filter(task => 
-      task.todoCategoryId === searchCategoryId.value
-    );
+    result = result.filter(t => t.todoCategoryId === searchCategoryId.value);
   }
-  
-  // Filter by tag (from category)
   if (searchTag.value) {
-    result = result.filter(task => {
-      const category = taskStore.categories.find(c => c.id === task.todoCategoryId);
-      return category?.tag === searchTag.value;
+    result = result.filter(t => {
+      const cat = taskStore.categories.find(c => c.id === t.todoCategoryId);
+      return cat?.tag === searchTag.value;
     });
   }
-  
+
   return result;
 });
 
-// Get unique tags from categories
 const availableTags = computed(() => {
   const tags = new Set<string>();
-  taskStore.categories.forEach(cat => {
-    if (cat.tag) {
-      tags.add(cat.tag);
-    }
-  });
+  taskStore.categories.forEach(c => { if (c.tag) tags.add(c.tag); });
   return Array.from(tags);
 });
 
@@ -200,13 +239,13 @@ function clearFilters() {
         {{ showForm ? '✕ Cancel' : '+ New Task' }}
       </button>
     </header>
-    
-    <!-- Search/Filter Bar -->
+
+    <!-- Search / Filter bar -->
     <div class="search-filter-bar">
       <input
         v-model="searchKeyword"
         type="text"
-        placeholder="🔍 Search tasks..."
+        placeholder="🔍 Search tasks…"
         class="search-input"
       />
       <select v-model="searchCategoryId" class="filter-select">
@@ -215,165 +254,207 @@ function clearFilters() {
           {{ cat.categoryName }}
         </option>
       </select>
-      <select v-model="searchTag" class="filter-select">
+      <select v-if="availableTags.length" v-model="searchTag" class="filter-select">
         <option value="">All Tags</option>
-        <option v-for="tag in availableTags" :key="tag" :value="tag">
-          {{ tag }}
-        </option>
+        <option v-for="tag in availableTags" :key="tag" :value="tag">{{ tag }}</option>
       </select>
-      <button 
-        v-if="searchKeyword || searchCategoryId || searchTag" 
-        @click="clearFilters" 
+      <button
+        v-if="searchKeyword || searchCategoryId || searchTag"
+        @click="clearFilters"
         class="btn-clear"
       >
         ✕ Clear
       </button>
     </div>
-    
+
     <!-- New Task Form -->
-    <div v-if="showForm" class="task-form">
-      <form @submit.prevent="handleCreateTask">
-        <input
-          v-model="newTaskName"
-          type="text"
-          placeholder="What needs to be done?"
-          required
-        />
-        <select v-model="selectedCategoryId" required>
-          <option value="" disabled>Select Category</option>
-          <option v-for="cat in taskStore.categories" :key="cat.id" :value="cat.id">
-            {{ cat.categoryName }}
-          </option>
-        </select>
-        <select v-model="selectedPriorityId" required>
-          <option value="" disabled>Select Priority</option>
-          <option v-for="prio in taskStore.priorities" :key="prio.id" :value="prio.id">
-            {{ prio.priorityName }}
-          </option>
-        </select>
-        <input
-          v-model="selectedDueDate"
-          type="date"
-          class="date-input"
-        />
-        <button type="submit" :disabled="taskStore.loading" class="btn-primary">
-          Add Task
-        </button>
-      </form>
-    </div>
-    
-    <!-- Loading State -->
-    <div v-if="taskStore.loading" class="loading">
+    <Transition name="slide-down">
+      <div v-if="showForm" class="task-form card">
+        <h3 class="form-title">✨ New Task</h3>
+        <form @submit.prevent="handleCreateTask">
+          <div class="form-group">
+            <label for="newTaskName">Task Name *</label>
+            <input
+              id="newTaskName"
+              v-model="newTaskName"
+              type="text"
+              placeholder="What needs to be done?"
+              required
+            />
+          </div>
+          <div class="form-row-3">
+            <div class="form-group">
+              <label for="newCategory">Category *</label>
+              <select id="newCategory" v-model="selectedCategoryId" required>
+                <option value="" disabled>Select…</option>
+                <option v-for="cat in taskStore.categories" :key="cat.id" :value="cat.id">
+                  {{ cat.categoryName }}
+                </option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label for="newPriority">Priority *</label>
+              <select id="newPriority" v-model="selectedPriorityId" required>
+                <option value="" disabled>Select…</option>
+                <option v-for="prio in taskStore.priorities" :key="prio.id" :value="prio.id">
+                  {{ prio.priorityName }}
+                </option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label for="newDueDate">Due Date</label>
+              <input id="newDueDate" v-model="selectedDueDate" type="date" />
+            </div>
+          </div>
+          <div v-if="formError" class="error-banner">
+            <span class="error-icon">⚠️</span>
+            <span>{{ formError }}</span>
+          </div>
+          <div class="form-actions">
+            <button type="submit" :disabled="taskStore.loading" class="btn-primary">
+              <span v-if="taskStore.loading" class="spinner"></span>
+              Add Task
+            </button>
+            <button type="button" @click="showForm = false" class="btn-secondary">Cancel</button>
+          </div>
+        </form>
+      </div>
+    </Transition>
+
+    <!-- Loading -->
+    <div v-if="taskStore.loading && !editingTaskId" class="loading">
       <span class="empty-icon">⏳</span>
-      <p>Loading your tasks...</p>
+      <p>Loading your tasks…</p>
     </div>
-    
-    <!-- Error State -->
-    <div v-else-if="taskStore.error" class="error">
+
+    <!-- Error -->
+    <div v-else-if="taskStore.error && !editingTaskId" class="error-state">
       ⚠️ {{ taskStore.error }}
     </div>
-    
-    <!-- Task List -->
-    <div v-else class="task-list">
+
+    <!-- Task list -->
+    <div v-else class="task-list card">
       <div v-if="filteredTasks.length === 0" class="empty">
         <span class="empty-icon">📝</span>
         <p v-if="searchKeyword || searchCategoryId || searchTag">No tasks match your filters.</p>
         <p v-else>No tasks yet. Create your first task!</p>
       </div>
-      
+
       <ul v-else>
-        <li 
-          v-for="task in filteredTasks" 
+        <li
+          v-for="task in filteredTasks"
           :key="task.id"
-          :class="{ completed: task.isCompleted }"
+          :class="{ 'task-completed': task.isCompleted }"
         >
-          <!-- Edit Mode -->
+          <!-- Edit mode -->
           <template v-if="editingTaskId === task.id">
             <div class="task-edit-form">
-              <input
-                v-model="editTaskName"
-                type="text"
-                placeholder="Task name"
-                required
-              />
-              <select v-model="editCategoryId" required>
-                <option value="" disabled>Select Category</option>
-                <option v-for="cat in taskStore.categories" :key="cat.id" :value="cat.id">
-                  {{ cat.categoryName }}
-                </option>
-              </select>
-              <select v-model="editPriorityId" required>
-                <option value="" disabled>Select Priority</option>
-                <option v-for="prio in taskStore.priorities" :key="prio.id" :value="prio.id">
-                  {{ prio.priorityName }}
-                </option>
-              </select>
-              <input
-                v-model="editDueDate"
-                type="date"
-                class="date-input"
-              />
+              <div class="form-group">
+                <label>Task Name *</label>
+                <input v-model="editTaskName" type="text" placeholder="Task name" />
+              </div>
+              <div class="form-row-3">
+                <div class="form-group">
+                  <label>Category *</label>
+                  <select v-model="editCategoryId">
+                    <option value="" disabled>Select…</option>
+                    <option v-for="cat in taskStore.categories" :key="cat.id" :value="cat.id">
+                      {{ cat.categoryName }}
+                    </option>
+                  </select>
+                </div>
+                <div class="form-group">
+                  <label>Priority *</label>
+                  <select v-model="editPriorityId">
+                    <option value="" disabled>Select…</option>
+                    <option v-for="prio in taskStore.priorities" :key="prio.id" :value="prio.id">
+                      {{ prio.priorityName }}
+                    </option>
+                  </select>
+                </div>
+                <div class="form-group">
+                  <label>Due Date</label>
+                  <input v-model="editDueDate" type="date" />
+                </div>
+              </div>
+              <div v-if="editError" class="error-banner">
+                <span class="error-icon">⚠️</span>
+                <span>{{ editError }}</span>
+              </div>
               <div class="edit-actions">
                 <button @click="saveEditTask" :disabled="taskStore.loading" class="btn-primary">
+                  <span v-if="taskStore.loading" class="spinner"></span>
                   💾 Save
                 </button>
-                <button @click="cancelEditTask" class="btn-secondary">
-                  ✕ Cancel
-                </button>
+                <button @click="cancelEditTask" class="btn-secondary">✕ Cancel</button>
               </div>
             </div>
           </template>
-          
-          <!-- View Mode -->
+
+          <!-- View mode -->
           <template v-else>
             <div class="task-checkbox">
               <input
                 type="checkbox"
                 :checked="task.isCompleted"
                 @change="handleToggleComplete(task.id)"
+                :title="task.isCompleted ? 'Mark as pending' : 'Mark as complete'"
               />
             </div>
-            
+
             <div class="task-content">
               <span class="task-name">{{ task.taskName }}</span>
-              <span class="task-meta">
-                <span class="category-tag" :title="'Category: ' + getCategoryName(task.todoCategoryId)">
+              <div class="task-meta">
+                <span class="meta-badge meta-badge--category">
                   📁 {{ getCategoryName(task.todoCategoryId) }}
-                  <span v-if="getCategoryTag(task.todoCategoryId)" class="tag">{{ getCategoryTag(task.todoCategoryId) }}</span>
+                  <span v-if="getCategoryTag(task.todoCategoryId)" class="tag">
+                    {{ getCategoryTag(task.todoCategoryId) }}
+                  </span>
                 </span>
-                <span class="priority-tag" :title="'Priority: ' + getPriorityName(task.todoPriorityId)">
+                <span class="meta-badge meta-badge--priority">
                   ⚡ {{ getPriorityName(task.todoPriorityId) }}
-                  <span v-if="getPriorityTag(task.todoPriorityId)" class="tag">{{ getPriorityTag(task.todoPriorityId) }}</span>
+                  <span v-if="getPriorityTag(task.todoPriorityId)" class="tag">
+                    {{ getPriorityTag(task.todoPriorityId) }}
+                  </span>
                 </span>
-                <span v-if="task.dueDt" class="due-date">
+                <span
+                  v-if="task.dueDt"
+                  class="meta-badge"
+                  :class="isOverdue(task.dueDt) && !task.isCompleted ? 'meta-badge--overdue' : 'meta-badge--due'"
+                >
                   📅 {{ formatDate(task.dueDt) }}
+                  <span v-if="isOverdue(task.dueDt) && !task.isCompleted" class="overdue-label">Overdue</span>
                 </span>
-                <span v-if="task.isArchived" class="archived">Archived</span>
-              </span>
+                <span v-if="task.isArchived" class="meta-badge meta-badge--archived">Archived</span>
+              </div>
             </div>
-            
+
             <div class="task-actions">
-              <button @click="startEditTask(task)" class="btn-edit">
-                ✏️ Edit
-              </button>
-              <button @click="handleDeleteTask(task.id)" class="btn-danger">
-                🗑️ Delete
-              </button>
+              <button @click="startEditTask(task)" class="btn-edit">✏️ Edit</button>
+              <button @click="handleDeleteTask(task.id)" class="btn-danger">🗑️</button>
             </div>
           </template>
         </li>
       </ul>
     </div>
-    
-    <!-- Stats -->
-    <div class="task-stats" v-if="taskStore.tasks.length > 0">
-      <span>Total: <span class="count">{{ taskStore.tasks.length }}</span></span>
-      <span>Completed: <span class="count">{{ taskStore.completedTasks.length }}</span></span>
-      <span>Pending: <span class="count">{{ taskStore.pendingTasks.length }}</span></span>
+
+    <!-- Stats bar -->
+    <div v-if="taskStore.tasks.length > 0" class="task-stats">
+      <span>Total <strong>{{ taskStore.tasks.length }}</strong></span>
+      <span>Pending <strong class="stat--pending">{{ taskStore.pendingTasks.length }}</strong></span>
+      <span>Done <strong class="stat--done">{{ taskStore.completedTasks.length }}</strong></span>
     </div>
   </div>
 </template>
 
 <style scoped>
-/* Component-specific styles moved to src/assets/css/tasks.css */
+.slide-down-enter-active,
+.slide-down-leave-active {
+  transition: all 0.3s ease;
+}
+.slide-down-enter-from,
+.slide-down-leave-to {
+  opacity: 0;
+  transform: translateY(-12px);
+}
 </style>

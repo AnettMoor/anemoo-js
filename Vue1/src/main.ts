@@ -9,14 +9,13 @@ const pinia = createPinia();
 
 app.use(pinia);
 
-// IMPORTANT: Restore authentication session BEFORE installing the router
-// This ensures the auth state is available when navigation guards run
-const authStore = useAuthStore();
-authStore.restoreSession();
-
-// Initialize API service with token refresh callback
+// Initialize API service with token refresh callback BEFORE restoring session
 initializeApiService();
 
-app.use(router);
+// Restore authentication session (may perform a silent token refresh) BEFORE
+// installing the router so navigation guards see the correct auth state.
+const authStore = useAuthStore();
+await authStore.restoreSession();
 
+app.use(router);
 app.mount('#app');
