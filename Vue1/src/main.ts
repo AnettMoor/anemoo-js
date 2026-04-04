@@ -12,7 +12,7 @@ app.use(pinia);
 // Initialize API service with token refresh callback BEFORE restoring session
 initializeApiService();
 
-// Restore authentication session (may perform a silent token refresh) BEFORE
+// Restore authentication session (may perform a silent token refresh) BEFORE, async
 // installing the router so navigation guards see the correct auth state.
 const authStore = useAuthStore();
 await authStore.restoreSession();
