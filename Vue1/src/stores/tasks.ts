@@ -62,9 +62,10 @@ export const useTaskStore = defineStore('tasks', () => {
       const updated = await api.updateTodoTask(id, task);
       const index = tasks.value.findIndex(t => t.id === id);
       if (index !== -1) {
-        tasks.value[index] = updated;
+        // If API returns 204 No Content (undefined), merge edit data with existing
+        tasks.value[index] = updated ?? { ...tasks.value[index], ...task };
       }
-      return updated;
+      return updated ?? (index !== -1 ? tasks.value[index] : null);
     } catch (e) {
       error.value = e instanceof Error ? e.message : 'Failed to update task';
       return null;
@@ -137,9 +138,10 @@ export const useTaskStore = defineStore('tasks', () => {
       const updated = await api.updateTodoCategory(id, category);
       const index = categories.value.findIndex(c => c.id === id);
       if (index !== -1) {
-        categories.value[index] = updated;
+        // If API returns 204 No Content (undefined), merge edit data with existing
+        categories.value[index] = updated ?? { ...categories.value[index], ...category };
       }
-      return updated;
+      return updated ?? (index !== -1 ? categories.value[index] : null);
     } catch (e) {
       error.value = e instanceof Error ? e.message : 'Failed to update category';
       return null;
@@ -218,9 +220,10 @@ export const useTaskStore = defineStore('tasks', () => {
       const updated = await api.updateTodoPriority(id, priorityEdit);
       const index = priorities.value.findIndex(p => p.id === id);
       if (index !== -1) {
-        priorities.value[index] = updated;
+        // If API returns 204 No Content (undefined), merge edit data with existing
+        priorities.value[index] = updated ?? { ...existingPriority, ...priorityEdit };
       }
-      return updated;
+      return updated ?? { ...existingPriority, ...priorityEdit };
     } catch (e) {
       error.value = e instanceof Error ? e.message : 'Failed to update priority';
       return null;
