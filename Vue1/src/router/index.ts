@@ -10,7 +10,7 @@ import PrioritiesView from '@/views/PrioritiesView.vue';
 
 const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
-  routes: [
+  routes: [ //an array of objects, Array<RouteObject>
     {
       path: '/',
       name: 'home',

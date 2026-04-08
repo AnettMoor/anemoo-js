@@ -11,6 +11,7 @@ export function initializeApiService(): void {
   const authStore = useAuthStore();
   
   // Set the refresh token callback in the API service
+  //refresh expired tokens
   api.setRefreshTokenCallback(async () => {
     return authStore.refreshToken();
   });

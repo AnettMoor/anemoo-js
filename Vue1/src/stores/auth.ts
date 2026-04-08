@@ -77,6 +77,7 @@ export const useAuthStore = defineStore('auth', () => {
 
   // Getters
   const isAuthenticated = computed(() => {
+    //user is authenticated when user exists + has a token and token is not expired
     if (!user.value?.token) return false;
     return !isTokenExpired(user.value.token);
   });
@@ -93,9 +94,12 @@ export const useAuthStore = defineStore('auth', () => {
     error.value = null;
 
     try {
-      const response = await api.login(credentials);
+      const response = await api.login(credentials); //make http request to backend
+
+      //set pinia reactive ref
       user.value = response;
 
+      //if backend returns success, save response to localstorage
       localStorage.setItem('jwt_token', response.token);
       localStorage.setItem('refresh_token', response.refreshToken);
       localStorage.setItem('firstName', response.firstName);
@@ -104,10 +108,13 @@ export const useAuthStore = defineStore('auth', () => {
       localStorage.setItem('email', response.email ?? credentials.email);
 
       return true;
+
+      //persist all auth data to localstorage so the session survives page reloads
     } catch (e) {
+      //on failure, set error message for the user
       error.value = e instanceof Error ? e.message : 'Login failed';
       return false;
-    } finally {
+    } finally { //always set loading to false at the end
       loading.value = false;
     }
   }

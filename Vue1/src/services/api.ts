@@ -33,12 +33,14 @@ class ApiService {
   }
 
   /** Build headers that include the JWT Bearer token if one is stored */
+  //construct http headers for every API request, automatically attaching jwt token when user is logged in
   private getAuthHeaders(): HeadersInit {
-    const token = localStorage.getItem('jwt_token');
+    const token = localStorage.getItem('jwt_token'); //look for a stored token; if found, include it in the Authorization header
     const headers: HeadersInit = {
-      'Content-Type': 'application/json',
-      Accept: 'application/json',
+      'Content-Type': 'application/json', //request body is always JSON
+      Accept: 'application/json', //Expect json back
     };
+    //if token exists, attach it
     if (token) {
       headers['Authorization'] = `Bearer ${token}`;
     }
@@ -46,6 +48,7 @@ class ApiService {
   }
 
   /** Build headers WITHOUT an Authorization header (used for auth endpoints) */
+  // sending login, register, and refresh requests without an Authorization header since they either don't have a token yet or the token is expired
   private getPublicHeaders(): HeadersInit {
     return {
       'Content-Type': 'application/json',
@@ -98,16 +101,20 @@ class ApiService {
    * Returns undefined for 204 No Content or non-JSON bodies.
    */
   private async handleResponse<T>(response: Response): Promise<T> {
+    //if response is not ok (e.g., 4xx or 5xx), try to parse error message and throw
     if (!response.ok) {
       await this.throwResponseError(response);
     }
+    //if response is 204 No Content, return undefined
     if (response.status === 204) {
       return undefined as T;
     }
+    //if body is json or txt, parse it as json cast to T; otherwise return undefined
     const contentType = response.headers.get('content-type') ?? '';
     if (contentType.includes('application/json') || contentType.includes('text/plain')) {
       const text = await response.text();
       if (!text) return undefined as T;
+      //turn json into a plain js object
       return JSON.parse(text) as T;
     }
     return undefined as T;

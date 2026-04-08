@@ -18,4 +18,5 @@ const authStore = useAuthStore();
 await authStore.restoreSession();
 
 app.use(router);
-app.mount('#app');
+//finally, render everything
+app.mount('#app'); //attach the app to the DOM after restoring session and installing router

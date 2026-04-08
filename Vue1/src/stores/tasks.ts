@@ -5,7 +5,7 @@ import type { TodoTask, TodoTaskCreate, TodoCategory, TodoCategoryCreate, TodoCa
 
 export const useTaskStore = defineStore('tasks', () => {
   // State
-  const tasks = ref<TodoTask[]>([]);
+  const tasks = ref<TodoTask[]>([]); //an array of task objects
   const categories = ref<TodoCategory[]>([]);
   const priorities = ref<TodoPriority[]>([]);
   const loading = ref(false);
