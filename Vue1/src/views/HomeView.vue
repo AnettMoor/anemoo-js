@@ -14,6 +14,7 @@ onMounted(async () => {
   }
 });
 
+//always automatically derived from stores data, whenever value changes vue re-evaluates the fn and updates counts
 const totalTasks = computed(() => taskStore.tasks.length);
 const completedTasks = computed(() => taskStore.completedTasks.length);
 const pendingTasks = computed(() => taskStore.pendingTasks.length);

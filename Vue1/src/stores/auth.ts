@@ -143,12 +143,15 @@ export const useAuthStore = defineStore('auth', () => {
     try {
       const model: RefreshTokenModel = { jwt, refreshToken: storedRefreshToken };
       const response = await api.refreshToken(model);
-
+      
+      //success
       user.value = response;
       localStorage.setItem('jwt_token', response.token);
       localStorage.setItem('refresh_token', response.refreshToken);
 
       return true;
+
+      //failure
     } catch {
       logout();
       return false;

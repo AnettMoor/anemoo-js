@@ -10,7 +10,7 @@ import '@/assets/css/main.css';
 const authStore = useAuthStore();
 const router = useRouter();
 
-// Refs to child component instances
+// Refs to child component instances so parent can call their exposed methods
 const toastRef = ref<InstanceType<typeof AppToast> | null>(null);
 const confirmRef = ref<InstanceType<typeof ConfirmDialog> | null>(null);
 
