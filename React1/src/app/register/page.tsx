@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useMemo } from 'react';
 import { useRouter } from 'next/navigation';
 import { useAuth, translateErrorMessage } from '@/context';
 import '@/app/register.css';
@@ -15,35 +15,63 @@ export default function RegisterPage() {
   const [firstName, setFirstName] = useState('');
   const [lastName, setLastName] = useState('');
   const [success, setSuccess] = useState(false);
-
-  const error = translateErrorMessage(authError);
   const [validationError, setValidationError] = useState('');
 
-  const validatePasswords = (): boolean => {
-    if (password !== confirmPassword) {
-      setValidationError('Passwords do not match');
+  const errorMessage = translateErrorMessage(authError);
+
+  // Password strength: 0–4
+  const passwordStrength = useMemo(() => {
+    const p = password;
+    if (!p) return 0;
+    let score = 0;
+    if (p.length >= 8) score++;
+    if (/[A-Z]/.test(p)) score++;
+    if (/[0-9]/.test(p)) score++;
+    if (/[^A-Za-z0-9]/.test(p)) score++;
+    return score;
+  }, [password]);
+
+  const strengthLabel = useMemo(() => {
+    const labels = ['', 'Weak', 'Fair', 'Good', 'Strong'];
+    return labels[passwordStrength] ?? '';
+  }, [passwordStrength]);
+
+  const strengthClass = useMemo(() => {
+    const classes = ['', 'strength--weak', 'strength--fair', 'strength--good', 'strength--strong'];
+    return classes[passwordStrength] ?? '';
+  }, [passwordStrength]);
+
+  const validateForm = (): boolean => {
+    setValidationError('');
+    if (!firstName.trim()) {
+      setValidationError('First name is required.');
+      return false;
+    }
+    if (!lastName.trim()) {
+      setValidationError('Last name is required.');
       return false;
     }
     if (password.length < 6) {
-      setValidationError('Password must be at least 6 characters');
+      setValidationError('Password must be at least 6 characters.');
       return false;
     }
-    setValidationError('');
+    if (password !== confirmPassword) {
+      setValidationError('Passwords do not match.');
+      return false;
+    }
     return true;
   };
 
   const handleRegister = async (e: React.FormEvent) => {
     e.preventDefault();
     
-    if (!validatePasswords()) {
-      return;
-    }
+    if (!validateForm()) return;
     
     const result = await register({
       email,
       password,
-      firstName,
-      lastName,
+      firstName: firstName.trim(),
+      lastName: lastName.trim(),
     });
     
     if (result) {
@@ -54,6 +82,8 @@ export default function RegisterPage() {
     }
   };
 
+  const isDisabled = loading || success;
+
   return (
     <div className="register-view">
       <div className="register-card">
@@ -63,8 +93,8 @@ export default function RegisterPage() {
           <p className="subtitle">Join us and start organizing your tasks</p>
         </div>
         
-        <form onSubmit={handleRegister}>
-          <div className="form-row">
+        <form onSubmit={handleRegister} noValidate>
+          <div className="form-row-2">
             <div className="form-group">
               <label htmlFor="firstName">First Name</label>
               <input
@@ -74,6 +104,7 @@ export default function RegisterPage() {
                 onChange={(e) => setFirstName(e.target.value)}
                 required
                 placeholder="First name"
+                disabled={isDisabled}
               />
             </div>
             
@@ -86,6 +117,7 @@ export default function RegisterPage() {
                 onChange={(e) => setLastName(e.target.value)}
                 required
                 placeholder="Last name"
+                disabled={isDisabled}
               />
             </div>
           </div>
@@ -98,8 +130,9 @@ export default function RegisterPage() {
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               required
-              placeholder="Enter your email"
+              placeholder="you@example.com"
               autoComplete="email"
+              disabled={isDisabled}
             />
           </div>
           
@@ -113,7 +146,20 @@ export default function RegisterPage() {
               required
               placeholder="Create a password"
               autoComplete="new-password"
+              disabled={isDisabled}
             />
+            {/* Password strength bar */}
+            {password && (
+              <div className="strength-bar-wrap">
+                <div className="strength-bar">
+                  <div
+                    className={`strength-fill ${strengthClass}`}
+                    style={{ width: `${(passwordStrength / 4) * 100}%` }}
+                  ></div>
+                </div>
+                <span className={`strength-label ${strengthClass}`}>{strengthLabel}</span>
+              </div>
+            )}
           </div>
           
           <div className="form-group">
@@ -126,36 +172,44 @@ export default function RegisterPage() {
               required
               placeholder="Confirm your password"
               autoComplete="new-password"
+              disabled={isDisabled}
             />
           </div>
           
           {validationError && (
-            <div className="error-message">
+            <div className="error-banner" role="alert">
               <span className="error-icon">⚠️</span>
-              <span className="error-text">{validationError}</span>
+              <span>{validationError}</span>
             </div>
           )}
           
-          {error && !validationError && (
-            <div className="error-message">
+          {!validationError && errorMessage && (
+            <div className="error-banner" role="alert">
               <span className="error-icon">⚠️</span>
-              <span className="error-text">{error}</span>
+              <span>{errorMessage}</span>
             </div>
           )}
           
           {success && (
-            <div className="success-message">
-              ✓ Registration successful! Redirecting to login...
+            <div className="success-banner">
+              ✓ Account created! Redirecting to login…
             </div>
           )}
           
-          <button type="submit" disabled={loading} className="btn-primary">
-            {loading ? 'Creating account...' : 'Create Account'}
+          <button type="submit" disabled={isDisabled} className="btn-primary btn-full">
+            {loading ? (
+              <>
+                <span className="spinner"></span>
+                <span>Creating account…</span>
+              </>
+            ) : (
+              'Create Account'
+            )}
           </button>
         </form>
         
-        <p className="login-link">
-          Already have an account? 
+        <p className="auth-link">
+          Already have an account?{' '}
           <a href="/login">Sign in</a>
         </p>
       </div>

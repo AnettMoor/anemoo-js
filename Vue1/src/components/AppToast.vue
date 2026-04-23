@@ -13,12 +13,13 @@ const toasts = ref<Toast[]>([]);
 let nextId = 0;
 
 function show(message: string, type: ToastType = 'info', durationMs = 3500): void {
-  const id = ++nextId;
+  const id = ++nextId; //create unique id for each toast, use pre increment so first toast gets id1 [syntactic choice, can start t 0 as well]
   toasts.value.push({ id, message, type });
   setTimeout(() => dismiss(id), durationMs);
 }
 
 function dismiss(id: number): void {
+  //find and remove specific toast
   const idx = toasts.value.findIndex(t => t.id === id);
   if (idx !== -1) toasts.value.splice(idx, 1);
 }

@@ -11,6 +11,7 @@ const authStore = useAuthStore();
 const email = ref('');
 const password = ref('');
 
+//computed - authstore.error is a reactive ref that changes over time, makes errormsg auto reevaluate whenever authstore.error changes
 const errorMessage = computed(() => translateErrorMessage(authStore.error));
 
 async function handleLogin() {

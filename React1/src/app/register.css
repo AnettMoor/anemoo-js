@@ -1,99 +1,161 @@
-/* Register View Styles */
 .register-view {
   display: flex;
   justify-content: center;
-  align-items: center;
-  min-height: calc(100vh - 60px);
+  align-items: flex-start;
+  min-height: calc(100vh - 80px);
   padding: 2rem 1rem;
 }
 
 .register-card {
+  background: white;
+  padding: 2.5rem;
+  border-radius: 18px;
+  box-shadow: 0 8px 40px rgba(0, 0, 0, 0.1);
   width: 100%;
   max-width: 480px;
-  background: white;
-  border-radius: 16px;
-  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.1);
-  padding: 2.5rem;
+  border: 1px solid #e2e8f0;
 }
 
+/* Header */
 .register-header {
   text-align: center;
   margin-bottom: 2rem;
 }
 
 .register-header-icon {
-  font-size: 3rem;
+  font-size: 2.75rem;
+  margin-bottom: 0.75rem;
   display: block;
-  margin-bottom: 1rem;
 }
 
-.register-header h1 {
-  margin: 0 0 0.5rem;
-  color: #2c3e50;
-  font-size: 1.75rem;
+.register-card h1 {
+  margin: 0 0 0.4rem;
+  color: #1e293b;
+  font-size: 1.65rem;
   font-weight: 700;
 }
 
-.register-header .subtitle {
-  margin: 0;
-  color: #606c76;
-  font-size: 1rem;
+.register-card .subtitle {
+  color: #94a3b8;
+  font-size: 0.9rem;
 }
 
-.register-card .form-row {
+/* Two-column row */
+.form-row {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 1rem;
 }
 
-.register-card .form-group {
+/* Form fields */
+.register-view .form-group {
   margin-bottom: 1.25rem;
 }
 
-.register-card .btn-primary {
+.register-view .form-group label {
+  display: block;
+  margin-bottom: 0.5rem;
+  color: #475569;
+  font-weight: 600;
+  font-size: 0.875rem;
+}
+
+.register-view .form-group input {
   width: 100%;
-  padding: 0.875rem;
-  font-size: 1rem;
+  padding: 0.8rem 1rem;
+  border: 2px solid #e2e8f0;
+  border-radius: 10px;
+  font-size: 0.95rem;
+  transition: all 0.2s ease;
+  background: #f8fafc;
+  color: #1e293b;
+}
+
+.register-view .form-group input:focus {
+  outline: none;
+  border-color: #42b883;
+  background: white;
+  box-shadow: 0 0 0 3px rgba(66, 184, 131, 0.15);
+}
+
+.register-view .form-group input:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+/* Password strength */
+.strength-bar-wrap {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
   margin-top: 0.5rem;
 }
 
-.login-link {
-  text-align: center;
-  margin-top: 1.5rem;
-  color: #606c76;
+.strength-bar {
+  flex: 1;
+  height: 6px;
+  background: #e2e8f0;
+  border-radius: 6px;
+  overflow: hidden;
 }
 
-.login-link a {
+.strength-fill {
+  height: 100%;
+  border-radius: 6px;
+  transition: width 0.3s ease, background-color 0.3s ease;
+}
+
+.strength-fill.strength--weak   { background: #ef4444; }
+.strength-fill.strength--fair   { background: #f59e0b; }
+.strength-fill.strength--good   { background: #3b82f6; }
+.strength-fill.strength--strong { background: #22c55e; }
+
+.strength-label {
+  font-size: 0.75rem;
+  font-weight: 600;
+  min-width: 44px;
+  text-align: right;
+}
+
+.strength-label.strength--weak   { color: #ef4444; }
+.strength-label.strength--fair   { color: #f59e0b; }
+.strength-label.strength--good   { color: #3b82f6; }
+.strength-label.strength--strong { color: #22c55e; }
+
+/* Full-width button */
+.btn-full {
+  width: 100%;
+  padding: 0.9rem;
+  font-size: 1rem;
+  margin-top: 0.5rem;
+  justify-content: center;
+  gap: 0.6rem;
+}
+
+/* Auth link */
+.auth-link {
+  margin-top: 1.5rem;
+  text-align: center;
+  color: #94a3b8;
+  font-size: 0.9rem;
+}
+
+.auth-link a {
   color: #42b883;
   text-decoration: none;
   font-weight: 600;
-  margin-left: 0.5rem;
 }
 
-.login-link a:hover {
+.auth-link a:hover {
   text-decoration: underline;
 }
 
-.register-card .error-message {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  padding: 0.875rem 1rem;
-  background: #fef2f2;
-  border: 1px solid #fecaca;
-  border-radius: 8px;
-  color: #e74c3c;
-  margin-bottom: 1rem;
-  font-size: 0.9rem;
-}
+@media (max-width: 480px) {
+  .register-card {
+    padding: 2rem 1.5rem;
+  }
 
-.success-message {
-  padding: 0.875rem 1rem;
-  background: #f0fdf4;
-  border: 1px solid #bbf7d0;
-  border-radius: 8px;
-  color: #42b883;
-  margin-bottom: 1rem;
-  font-size: 0.9rem;
-  font-weight: 500;
+  .form-row {
+    grid-template-columns: 1fr;
+  }
 }

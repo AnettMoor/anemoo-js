@@ -11,10 +11,13 @@ const authStore = useAuthStore();
 const router = useRouter();
 
 // Refs to child component instances so parent can call their exposed methods
+// Create a reactive variable called toastRef that will eventually hold a reference to an AppToast component instance (or null if not yet mounted). 
+// <typeof AppToast> = get type of component constructor, InstanceType<> = get type of component instance created by that constructor (value space vs type space)
 const toastRef = ref<InstanceType<typeof AppToast> | null>(null);
 const confirmRef = ref<InstanceType<typeof ConfirmDialog> | null>(null);
 
 // Provide toast and confirm to all descendant components
+// share data or functions from a parent component to any child (no matter how deep)—without passing props manually through every level.
 provide('toast', {
   show: (message: string, type?: 'success' | 'error' | 'info' | 'warning', duration?: number) =>
     toastRef.value?.show(message, type, duration),
@@ -30,6 +33,7 @@ const handleLogout = () => {
 
 // Mobile nav toggle
 const mobileNavOpen = ref(false);
+//function bcs vue @click expects a function reference
 const toggleMobileNav = () => { mobileNavOpen.value = !mobileNavOpen.value; };
 const closeMobileNav = () => { mobileNavOpen.value = false; };
 </script>
@@ -89,11 +93,14 @@ const closeMobileNav = () => { mobileNavOpen.value = false; };
       </div>
     </div>
 
+    <!-- THIS IS WHERE CURRENTLY MATCHED COMPONENT GETS RENDERED BASED ON ROUTE -->
     <main class="app-main">
       <RouterView />
     </main>
 
     <!-- Global toast notifications -->
+    <!-- Use template refs, to get references to child component instances -->
+    <!-- ref= ALLOW PARENT TO CALL METHODS ON CHILD COMPONENT -->
     <AppToast ref="toastRef" />
 
     <!-- Global confirm dialog -->

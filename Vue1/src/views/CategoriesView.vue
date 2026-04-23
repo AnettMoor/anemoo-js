@@ -6,6 +6,9 @@ import '@/assets/css/categories.css';
 
 const taskStore = useTaskStore();
 
+// CategoriesView is rendered inside <RouterView />, so there's no direct parent-child prop relationship with App.vue.
+//provide/inject lets any decendant (no matter how deeply nested) access the toast service
+//without needing to pass props down through multiple layers of components.
 const toast = inject<{ show: (msg: string, type?: 'success' | 'error' | 'info' | 'warning') => void }>('toast');
 const confirmDialog = inject<(opts: { title?: string; message: string; confirmLabel?: string; danger?: boolean }) => Promise<boolean>>('confirm');
 
@@ -22,6 +25,8 @@ const editCategoryTag = ref('');
 const editError = ref('');
 
 onMounted(async () => {
+  //dont consider onmounted callback as finished until initialize has completed all fetches
+  //show spinner, ui still responsive, user can cancel or interact with other parts of the app while waiting
   await taskStore.initialize();
 });
 

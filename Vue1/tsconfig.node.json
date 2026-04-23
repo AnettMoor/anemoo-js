@@ -1,4 +1,5 @@
 // TSConfig for modules that run in Node.js environment via either transpilation or type-stripping.
+// tooling/config files like `vite.config.ts` and `eslint.config.ts` should be included here.
 {
   "extends": "@tsconfig/node24/tsconfig.json",
   "include": [

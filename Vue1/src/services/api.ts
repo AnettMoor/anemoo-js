@@ -64,9 +64,12 @@ class ApiService {
     options: RequestInit,
     timeoutMs = REQUEST_TIMEOUT_MS,
   ): Promise<Response> {
+    //instance of a builtin web api class abortcontroller that can be used to cancel a fetch request after a timeout
     const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), timeoutMs);
+    //if x ms pass, kill request
+    const timer = setTimeout(() => controller.abort(), timeoutMs); //what to do when time runs out, how long to wait
     try {
+      //signal, connects the abortcontroller to the fetch request so it can be cancelled when the timer runs out
       return await fetch(url, { ...options, signal: controller.signal });
     } finally {
       clearTimeout(timer);
@@ -115,6 +118,7 @@ class ApiService {
       const text = await response.text();
       if (!text) return undefined as T;
       //turn json into a plain js object
+      //with object we can access properties and bind to values in ui
       return JSON.parse(text) as T;
     }
     return undefined as T;
@@ -135,6 +139,7 @@ class ApiService {
       headers: this.getAuthHeaders(),
     });
 
+    //kui token aegunud ürita refreshida
     if (response.status === 401 && retryCount === 0 && this.refreshTokenCallback) {
       const refreshed = await this.refreshTokenCallback();
       if (refreshed) {

@@ -2,202 +2,272 @@
 
 import { useState, useEffect } from 'react';
 import { useTasks } from '@/context';
-import type { TodoPriorityCreate } from '@/types';
+import { useToast } from '@/components/Toast';
+import { useConfirm } from '@/components/ConfirmDialog';
+import type { TodoPriorityEdit } from '@/types';
 import '@/app/priorities.css';
 
-export default function PrioritiesPage() {
-  const { priorities, tasks, loading, error, fetchPriorities, fetchTasks, createPriority, updatePriority, deletePriority } = useTasks();
+const PRIORITY_COLORS = ['#22c55e', '#3b82f6', '#f59e0b', '#ef4444', '#8b5cf6', '#ec4899'];
 
-  // Form state
+function getPriorityColor(index: number): string {
+  return PRIORITY_COLORS[index % PRIORITY_COLORS.length] ?? '#94a3b8';
+}
+
+export default function PrioritiesPage() {
+  const { priorities, loading, error, initialize, createPriority, updatePriority, deletePriority } = useTasks();
+  const toast = useToast();
+  const confirm = useConfirm();
+
+  // New priority form
   const [showForm, setShowForm] = useState(false);
-  const [isEditing, setIsEditing] = useState(false);
-  const [editingId, setEditingId] = useState<string | null>(null);
-  const [formData, setFormData] = useState<TodoPriorityCreate>({
-    priorityName: '',
-    prioritySort: 0,
-    tag: ''
-  });
+  const [newPriorityName, setNewPriorityName] = useState('');
+  const [newPriorityTag, setNewPriorityTag] = useState('');
+  const [formError, setFormError] = useState('');
+
+  // Edit state
+  const [editingPriorityId, setEditingPriorityId] = useState<string | null>(null);
+  const [editPriorityName, setEditPriorityName] = useState('');
+  const [editPriorityTag, setEditPriorityTag] = useState('');
+  const [editError, setEditError] = useState('');
 
   useEffect(() => {
-    Promise.all([
-      fetchPriorities(),
-      fetchTasks(),
-    ]);
-  }, [fetchPriorities, fetchTasks]);
+    initialize();
+  }, [initialize]);
 
-  const resetForm = () => {
-    setFormData({
-      priorityName: '',
-      prioritySort: 0,
-      tag: ''
-    });
-    setIsEditing(false);
-    setEditingId(null);
-    setShowForm(false);
-  };
-
-  const openCreateForm = () => {
-    resetForm();
-    setShowForm(true);
-  };
-
-  const openEditForm = (priority: { id: string; priorityName: string; prioritySort: number; tag?: string }) => {
-    setFormData({
-      priorityName: priority.priorityName,
-      prioritySort: priority.prioritySort,
-      tag: priority.tag || ''
-    });
-    setEditingId(priority.id);
-    setIsEditing(true);
-    setShowForm(true);
-  };
-
-  const handleSubmit = async () => {
-    if (!formData.priorityName.trim()) {
+  // ── Create ──────────────────────────────────────────────────
+  const handleCreatePriority = async () => {
+    setFormError('');
+    if (!newPriorityName.trim()) {
+      setFormError('Priority name is required.');
       return;
     }
 
-    if (isEditing && editingId) {
-      await updatePriority(editingId, formData);
+    const result = await createPriority({
+      id: crypto.randomUUID(),
+      priorityName: newPriorityName.trim(),
+      prioritySort: priorities.length,
+      tag: newPriorityTag.trim() || undefined,
+    });
+
+    if (result) {
+      setNewPriorityName('');
+      setNewPriorityTag('');
+      setShowForm(false);
+      toast.show('Priority created!', 'success');
     } else {
-      await createPriority(formData);
-    }
-    
-    resetForm();
-  };
-
-  const handleDelete = async (id: string) => {
-    if (!confirm('Are you sure you want to delete this priority?')) {
-      return;
-    }
-    
-    const relatedTasks = tasks.filter(t => t.todoPriorityId === id);
-    if (relatedTasks.length > 0) {
-      alert(`Cannot delete this priority because it has ${relatedTasks.length} task(s) associated with it. Please delete or reassign the tasks first.`);
-      return;
-    }
-    
-    const result = await deletePriority(id);
-    if (!result) {
-      alert('Failed to delete priority. ' + (error || 'Please try again.'));
+      setFormError(error ?? 'Failed to create priority.');
     }
   };
 
-  const cancelForm = () => {
-    resetForm();
+  // ── Edit ────────────────────────────────────────────────────
+  const startEdit = (prio: { id: string; priorityName: string; tag?: string }) => {
+    setEditingPriorityId(prio.id);
+    setEditPriorityName(prio.priorityName);
+    setEditPriorityTag(prio.tag ?? '');
+    setEditError('');
+  };
+
+  const cancelEdit = () => {
+    setEditingPriorityId(null);
+    setEditPriorityName('');
+    setEditPriorityTag('');
+    setEditError('');
+  };
+
+  const saveEdit = async () => {
+    setEditError('');
+    if (!editingPriorityId || !editPriorityName.trim()) {
+      setEditError('Priority name is required.');
+      return;
+    }
+
+    const existing = priorities.find(p => p.id === editingPriorityId);
+    if (!existing) return;
+
+    const updated: TodoPriorityEdit = {
+      id: editingPriorityId,
+      appUserId: existing.appUserId,
+      priorityName: editPriorityName.trim(),
+      prioritySort: existing.prioritySort,
+      tag: editPriorityTag.trim() || undefined,
+      syncDt: new Date().toISOString(),
+    };
+
+    const result = await updatePriority(editingPriorityId, updated);
+    if (result) {
+      cancelEdit();
+      toast.show('Priority updated!', 'success');
+    } else {
+      setEditError(error ?? 'Failed to update priority.');
+    }
+  };
+
+  // ── Delete ──────────────────────────────────────────────────
+  const handleDeletePriority = async (id: string) => {
+    const confirmed = await confirm({
+      title: 'Delete Priority',
+      message: 'Are you sure you want to delete this priority? Tasks using it may be affected.',
+      confirmLabel: 'Delete',
+      danger: true,
+    });
+    if (!confirmed) return;
+
+    const ok = await deletePriority(id);
+    if (ok) {
+      toast.show('Priority deleted.', 'success');
+    } else {
+      toast.show(error ?? 'Failed to delete priority.', 'error');
+    }
   };
 
   return (
     <div className="priorities-view">
       <header className="view-header">
         <h1>⚡ Priorities</h1>
-        {!showForm && (
-          <button onClick={openCreateForm} className="btn-primary">
-            + Add Priority
-          </button>
-        )}
+        <button onClick={() => setShowForm(!showForm)} className="btn-secondary">
+          {showForm ? '✕ Cancel' : '+ New Priority'}
+        </button>
       </header>
-      
-      {/* Error Message */}
-      {error && (
-        <div className="error">
-          ⚠️ {error}
-        </div>
-      )}
-      
-      {/* Form */}
+
+      {/* New Priority Form */}
       {showForm && (
-        <div className="priority-form">
-          <h3>{isEditing ? '✏️ Edit Priority' : '✨ New Priority'}</h3>
-          <form onSubmit={(e) => { e.preventDefault(); handleSubmit(); }}>
-            <div className="form-group">
-              <label htmlFor="priorityName">Priority Name *</label>
-              <input 
-                id="priorityName" 
-                type="text" 
-                value={formData.priorityName}
-                onChange={(e) => setFormData({ ...formData, priorityName: e.target.value })}
-                required 
-                placeholder="e.g., High, Medium, Low"
-              />
+        <div className="priority-form card">
+          <h3 className="form-title">✨ New Priority</h3>
+          <form onSubmit={(e) => { e.preventDefault(); handleCreatePriority(); }}>
+            <div className="form-row-2">
+              <div className="form-group">
+                <label htmlFor="newPriorityName">Priority Name *</label>
+                <input
+                  id="newPriorityName"
+                  type="text"
+                  value={newPriorityName}
+                  onChange={(e) => setNewPriorityName(e.target.value)}
+                  placeholder="e.g. High, Medium, Low…"
+                  required
+                />
+              </div>
+              <div className="form-group">
+                <label htmlFor="newPriorityTag">Tag (optional)</label>
+                <input
+                  id="newPriorityTag"
+                  type="text"
+                  value={newPriorityTag}
+                  onChange={(e) => setNewPriorityTag(e.target.value)}
+                  placeholder="e.g. critical, normal…"
+                />
+              </div>
             </div>
-            
-            <div className="form-group">
-              <label htmlFor="prioritySort">Sort Order</label>
-              <input 
-                id="prioritySort" 
-                type="number" 
-                value={formData.prioritySort}
-                onChange={(e) => setFormData({ ...formData, prioritySort: parseInt(e.target.value) || 0 })}
-              />
-            </div>
-            
-            <div className="form-group">
-              <label htmlFor="tag">Tag</label>
-              <input 
-                id="tag" 
-                type="text" 
-                value={formData.tag || ''}
-                onChange={(e) => setFormData({ ...formData, tag: e.target.value })}
-                placeholder="Optional tag"
-              />
-            </div>
-            
+            {formError && (
+              <div className="error-banner">
+                <span className="error-icon">⚠️</span>
+                <span>{formError}</span>
+              </div>
+            )}
             <div className="form-actions">
-              <button type="submit" className="btn-primary">
-                {isEditing ? '✓ Update' : '+ Create'}
+              <button type="submit" disabled={loading} className="btn-primary">
+                {loading && <span className="spinner"></span>}
+                Add Priority
               </button>
-              <button type="button" onClick={cancelForm} className="btn-secondary">
+              <button type="button" onClick={() => setShowForm(false)} className="btn-secondary">
                 Cancel
               </button>
             </div>
           </form>
         </div>
       )}
-      
-      {/* Loading State */}
-      {loading && (
+
+      {/* Loading */}
+      {loading && !editingPriorityId && (
         <div className="loading">
           <span className="empty-icon">⏳</span>
-          <p>Loading priorities...</p>
+          <p>Loading priorities…</p>
         </div>
       )}
-      
-      {/* Priority List */}
-      <div className="priority-list">
-        {priorities.length === 0 ? (
-          <div className="empty">
-            <span className="empty-icon">🎯</span>
-            <p>No priorities found.</p>
-            <button onClick={openCreateForm} className="btn-primary">
-              Create your first priority
-            </button>
-          </div>
-        ) : (
-          <ul>
-            {priorities.map(priority => (
-              <li key={priority.id}>
-                <div className="priority-content">
-                  <span className="priority-icon">⚡</span>
-                  <span className="priority-name">{priority.priorityName}</span>
-                  <span className="priority-meta">
-                    <span>Sort: {priority.prioritySort}</span>
-                    {priority.tag && <span className="tag">{priority.tag}</span>}
-                  </span>
+
+      {/* Error */}
+      {!loading && error && !editingPriorityId && (
+        <div className="error-state">
+          ⚠️ {error}
+        </div>
+      )}
+
+      {/* Priority list */}
+      {!loading && !error && (
+        <div className="priority-list">
+          {priorities.length === 0 ? (
+            <div className="empty">
+              <span className="empty-icon">⚡</span>
+              <p>No priorities yet. Create your first one!</p>
+            </div>
+          ) : (
+            <div className="priority-grid">
+              {priorities.map((prio, index) => (
+                <div key={prio.id} className="priority-card card">
+                  {/* Edit mode */}
+                  {editingPriorityId === prio.id ? (
+                    <div className="priority-edit-form">
+                      <div className="form-row-2">
+                        <div className="form-group">
+                          <label>Priority Name *</label>
+                          <input
+                            type="text"
+                            value={editPriorityName}
+                            onChange={(e) => setEditPriorityName(e.target.value)}
+                            placeholder="Priority name"
+                          />
+                        </div>
+                        <div className="form-group">
+                          <label>Tag</label>
+                          <input
+                            type="text"
+                            value={editPriorityTag}
+                            onChange={(e) => setEditPriorityTag(e.target.value)}
+                            placeholder="Tag (optional)"
+                          />
+                        </div>
+                      </div>
+                      {editError && (
+                        <div className="error-banner">
+                          <span className="error-icon">⚠️</span>
+                          <span>{editError}</span>
+                        </div>
+                      )}
+                      <div className="edit-actions">
+                        <button onClick={saveEdit} disabled={loading} className="btn-primary">
+                          {loading && <span className="spinner"></span>}
+                          💾 Save
+                        </button>
+                        <button onClick={cancelEdit} className="btn-secondary">✕ Cancel</button>
+                      </div>
+                    </div>
+                  ) : (
+                    /* View mode */
+                    <>
+                      <div className="priority-card-body">
+                        <div
+                          className="priority-color-dot"
+                          style={{ background: getPriorityColor(index) }}
+                        ></div>
+                        <div className="priority-info">
+                          <h3 className="priority-name">{prio.priorityName}</h3>
+                          <div className="priority-meta">
+                            {prio.tag && <span className="priority-tag">{prio.tag}</span>}
+                            <span className="priority-sort">Sort: {prio.prioritySort}</span>
+                          </div>
+                        </div>
+                      </div>
+                      <div className="priority-actions">
+                        <button onClick={() => startEdit(prio)} className="btn-edit">✏️ Edit</button>
+                        <button onClick={() => handleDeletePriority(prio.id)} className="btn-danger">🗑️</button>
+                      </div>
+                    </>
+                  )}
                 </div>
-                <div className="priority-actions">
-                  <button onClick={() => openEditForm(priority)} className="btn-edit">
-                    ✏️ Edit
-                  </button>
-                  <button onClick={() => handleDelete(priority.id)} className="btn-delete">
-                    🗑️ Delete
-                  </button>
-                </div>
-              </li>
-            ))}
-          </ul>
-        )}
-      </div>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
     </div>
   );
 }

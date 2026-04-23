@@ -43,6 +43,7 @@ export const useTaskStore = defineStore('tasks', () => {
     error.value = null;
     
     try {
+      //call api
       const created = await api.createTodoTask(task);
       tasks.value.push(created);
       return created;
@@ -62,11 +63,13 @@ export const useTaskStore = defineStore('tasks', () => {
       const updated = await api.updateTodoTask(id, task);
       const index = tasks.value.findIndex(t => t.id === id);
       if (index !== -1) {
+        //replace local task with api response if available, otherwise
         // If API returns 204 No Content (undefined), merge edit data with existing
         tasks.value[index] = updated ?? { ...tasks.value[index], ...task };
       }
       return updated ?? (index !== -1 ? tasks.value[index] : null);
     } catch (e) {
+      //if task index is -1 == task not in local state
       error.value = e instanceof Error ? e.message : 'Failed to update task';
       return null;
     } finally {
@@ -220,6 +223,7 @@ export const useTaskStore = defineStore('tasks', () => {
       const updated = await api.updateTodoPriority(id, priorityEdit);
       const index = priorities.value.findIndex(p => p.id === id);
       if (index !== -1) {
+        //replace priority in local state with api response if available, otherwise
         // If API returns 204 No Content (undefined), merge edit data with existing
         priorities.value[index] = updated ?? { ...existingPriority, ...priorityEdit };
       }

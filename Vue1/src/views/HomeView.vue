@@ -14,7 +14,9 @@ onMounted(async () => {
   }
 });
 
-//always automatically derived from stores data, whenever value changes vue re-evaluates the fn and updates counts
+//always automatically derived from stores data, whenever value changes vue re-evaluates the fn and updates counts!!
+//teistest taskidest kokku arvutatud muutuv väärtus
+//kui oleks lis ref siis väärtused loetakse 1x loomise ajal või nt kui keegi muudaks len=5, kui keegi lisab taski siis counti ei uuendata automaatselt, siis oleks väärtused staatilised
 const totalTasks = computed(() => taskStore.tasks.length);
 const completedTasks = computed(() => taskStore.completedTasks.length);
 const pendingTasks = computed(() => taskStore.pendingTasks.length);

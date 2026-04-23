@@ -1,38 +1,27 @@
-/* Priorities View Styles */
 .priorities-view {
-  max-width: 1000px;
+  max-width: 900px;
   margin: 0 auto;
 }
 
+/* ============================================================
+   New Priority Form
+   ============================================================ */
 .priority-form {
-  background: white;
   padding: 1.5rem;
-  border-radius: 12px;
-  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.05);
   margin-bottom: 1.5rem;
 }
 
-.priority-form h3 {
-  margin: 0 0 1rem;
-  color: #2c3e50;
-  font-size: 1.25rem;
+.form-title {
+  font-size: 1rem;
+  font-weight: 700;
+  color: #1e293b;
+  margin-bottom: 1.25rem;
 }
 
-.priority-form .form-group {
-  margin-bottom: 1rem;
-}
-
-.priority-form input {
-  width: 100%;
-  padding: 0.75rem 1rem;
-  border: 2px solid #e2e8f0;
-  border-radius: 8px;
-  font-size: 0.95rem;
-}
-
-.priority-form input:focus {
-  outline: none;
-  border-color: #42b883;
+.form-row-2 {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1rem;
 }
 
 .form-actions {
@@ -41,78 +30,133 @@
   margin-top: 1rem;
 }
 
-/* Priority List */
-.priority-list ul {
-  list-style: none;
-  padding: 0;
-  margin: 0;
-}
-
-.priority-list li {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 1rem 1.25rem;
-  background: white;
-  border-radius: 10px;
-  margin-bottom: 0.75rem;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
-  border: 1px solid #e1e4e8;
-  transition: all 0.2s ease;
-}
-
-.priority-list li:hover {
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
-}
-
-.priority-content {
-  display: flex;
-  align-items: center;
+/* ============================================================
+   Priority grid
+   ============================================================ */
+.priority-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
   gap: 1rem;
 }
 
-.priority-icon {
-  font-size: 1.5rem;
+.priority-card {
+  padding: 1.25rem 1.5rem;
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.priority-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.1);
+}
+
+.priority-card-body {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  margin-bottom: 1rem;
+}
+
+/* Color dot indicator */
+.priority-color-dot {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  flex-shrink: 0;
+  box-shadow: 0 0 0 3px rgba(0, 0, 0, 0.08);
+}
+
+.priority-info {
+  flex: 1;
+  min-width: 0;
 }
 
 .priority-name {
   font-size: 1rem;
-  font-weight: 500;
-  color: #2c3e50;
+  font-weight: 700;
+  color: #1e293b;
+  margin: 0 0 0.35rem;
+  word-break: break-word;
 }
 
 .priority-meta {
   display: flex;
   align-items: center;
-  gap: 0.75rem;
-  font-size: 0.85rem;
-  color: #606c76;
+  gap: 0.5rem;
+  flex-wrap: wrap;
 }
 
-.priority-meta .tag {
-  background: #e2e8f0;
-  padding: 0.125rem 0.5rem;
-  border-radius: 4px;
+.priority-tag {
+  display: inline-block;
+  padding: 0.15rem 0.6rem;
+  background: #fdf4ff;
+  color: #7e22ce;
+  border-radius: 20px;
   font-size: 0.75rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.priority-sort {
+  font-size: 0.8rem;
+  color: #94a3b8;
+  font-weight: 500;
 }
 
 .priority-actions {
   display: flex;
   gap: 0.5rem;
+  justify-content: flex-end;
 }
 
-.btn-delete {
-  padding: 0.5rem 0.75rem;
-  background: #fef2f2;
-  color: #e74c3c;
-  border: 1px solid #fecaca;
-  border-radius: 6px;
-  cursor: pointer;
-  font-size: 0.85rem;
+/* ============================================================
+   Inline edit form
+   ============================================================ */
+.priority-edit-form .form-group {
+  margin-bottom: 0.75rem;
+}
+
+.priority-edit-form .form-group label {
+  display: block;
+  margin-bottom: 0.35rem;
+  color: #475569;
+  font-weight: 600;
+  font-size: 0.8rem;
+}
+
+.priority-edit-form input {
+  width: 100%;
+  padding: 0.6rem 0.875rem;
+  border: 2px solid #e2e8f0;
+  border-radius: 8px;
+  font-size: 0.9rem;
+  background: #f8fafc;
   transition: all 0.2s ease;
+  color: #1e293b;
 }
 
-.btn-delete:hover {
-  background: #e74c3c;
-  color: white;
+.priority-edit-form input:focus {
+  outline: none;
+  border-color: #42b883;
+  background: white;
+  box-shadow: 0 0 0 3px rgba(66, 184, 131, 0.12);
+}
+
+.edit-actions {
+  display: flex;
+  gap: 0.6rem;
+  margin-top: 0.75rem;
+}
+
+/* ============================================================
+   Responsive
+   ============================================================ */
+@media (max-width: 640px) {
+  .form-row-2 {
+    grid-template-columns: 1fr;
+  }
+
+  .priority-grid {
+    grid-template-columns: 1fr;
+  }
 }

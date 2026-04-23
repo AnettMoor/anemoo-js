@@ -9,6 +9,8 @@ import CategoriesView from '@/views/CategoriesView.vue';
 import PrioritiesView from '@/views/PrioritiesView.vue';
 
 const router = createRouter({
+  //create vue router history, a mechanism that keeps track of the navigation history and allows us to navigate back and forth between pages
+  //base url: If you deployed at /my-app/, navigating to the tasks route would produce the URL https://example.com/my-app/tasks rather than just https://example.com/tasks.
   history: createWebHistory(import.meta.env.BASE_URL),
   routes: [ //an array of objects, Array<RouteObject>
     {

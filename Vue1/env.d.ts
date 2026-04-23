@@ -1,3 +1,5 @@
+//vite specific features and custom enviorment variables
+
 /// <reference types="vite/client" />
 
 interface ImportMetaEnv {

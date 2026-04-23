@@ -1,6 +1,6 @@
 'use client';
 
-import React, { createContext, useContext, useState, useEffect, useCallback, ReactNode } from 'react';
+import React, { createContext, useContext, useState, useEffect, useCallback, useMemo, ReactNode } from 'react';
 import { api } from '@/services';
 import type { Login, Register, JwtResponse, RefreshTokenModel } from '@/types';
 
@@ -17,6 +17,17 @@ function isTokenExpired(token: string): boolean {
   } catch {
     return true; // If we can't parse, consider it expired
   }
+}
+
+/** Set a cookie so Next.js middleware can detect authentication */
+function setCookie(name: string, value: string, days = 7): void {
+  const expires = new Date(Date.now() + days * 864e5).toUTCString();
+  document.cookie = `${name}=${encodeURIComponent(value)}; expires=${expires}; path=/; SameSite=Lax`;
+}
+
+/** Remove a cookie */
+function removeCookie(name: string): void {
+  document.cookie = `${name}=; expires=Thu, 01 Jan 1970 00:00:00 GMT; path=/; SameSite=Lax`;
 }
 
 /**
@@ -85,6 +96,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const lastName = user?.lastName ?? '';
   const email = user?.email ?? '';
 
+  const logout = useCallback(() => {
+    setUser(null);
+    localStorage.removeItem('jwt_token');
+    localStorage.removeItem('refresh_token');
+    localStorage.removeItem('firstName');
+    localStorage.removeItem('lastName');
+    localStorage.removeItem('email');
+    removeCookie('jwt_token');
+  }, []);
+
   const refreshToken = useCallback(async (): Promise<boolean> => {
     const jwt = localStorage.getItem('jwt_token');
     const refreshTokenValue = localStorage.getItem('refresh_token');
@@ -104,15 +125,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       
       localStorage.setItem('jwt_token', response.token);
       localStorage.setItem('refresh_token', response.refreshToken);
+      setCookie('jwt_token', response.token);
       
       return true;
-    } catch (e) {
+    } catch {
       logout();
       return false;
     }
-  }, []);
+  }, [logout]);
 
-  const login = async (credentials: Login): Promise<boolean> => {
+  const login = useCallback(async (credentials: Login): Promise<boolean> => {
     setLoading(true);
     setError(null);
     
@@ -125,7 +147,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       localStorage.setItem('refresh_token', response.refreshToken);
       localStorage.setItem('firstName', response.firstName);
       localStorage.setItem('lastName', response.lastName);
-      localStorage.setItem('email', credentials.email);
+      localStorage.setItem('email', response.email ?? credentials.email);
+      
+      // Set cookie so Next.js middleware can detect authentication
+      setCookie('jwt_token', response.token);
       
       return true;
     } catch (e) {
@@ -134,9 +159,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     } finally {
       setLoading(false);
     }
-  };
+  }, []);
 
-  const register = async (data: Register): Promise<boolean> => {
+  const register = useCallback(async (data: Register): Promise<boolean> => {
     setLoading(true);
     setError(null);
     
@@ -149,36 +174,29 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     } finally {
       setLoading(false);
     }
-  };
+  }, []);
 
-  const logout = () => {
-    setUser(null);
-    localStorage.removeItem('jwt_token');
-    localStorage.removeItem('refresh_token');
-    localStorage.removeItem('firstName');
-    localStorage.removeItem('lastName');
-    localStorage.removeItem('email');
-  };
-
-  const restoreSession = () => {
+  const restoreSession = useCallback(async () => {
     const token = localStorage.getItem('jwt_token');
     const refreshTokenValue = localStorage.getItem('refresh_token');
     
-    if (token && refreshTokenValue) {
-      if (!isTokenExpired(token)) {
-        setUser({
-          token,
-          refreshToken: refreshTokenValue,
-          firstName: localStorage.getItem('firstName') || '',
-          lastName: localStorage.getItem('lastName') || '',
-          email: localStorage.getItem('email') || '',
-        });
-      } else {
-        localStorage.removeItem('jwt_token');
-        localStorage.removeItem('refresh_token');
-      }
+    if (!token || !refreshTokenValue) return;
+    
+    if (!isTokenExpired(token)) {
+      // Token is still valid — restore immediately
+      setUser({
+        token,
+        refreshToken: refreshTokenValue,
+        firstName: localStorage.getItem('firstName') || '',
+        lastName: localStorage.getItem('lastName') || '',
+        email: localStorage.getItem('email') || '',
+      });
+      setCookie('jwt_token', token);
+    } else {
+      // Token expired — try a silent refresh before giving up
+      await refreshToken();
     }
-  };
+  }, [refreshToken]);
 
   // Initialize API service with refresh token callback
   useEffect(() => {
@@ -188,22 +206,24 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   // Restore session on mount
   useEffect(() => {
     restoreSession();
-  }, []);
+  }, [restoreSession]);
+
+  const value = useMemo(() => ({
+    user,
+    loading,
+    error,
+    isAuthenticated,
+    firstName,
+    lastName,
+    email,
+    login,
+    register,
+    logout,
+    restoreSession,
+  }), [user, loading, error, isAuthenticated, firstName, lastName, email, login, register, logout, restoreSession]);
 
   return (
-    <AuthContext.Provider value={{
-      user,
-      loading,
-      error,
-      isAuthenticated,
-      firstName,
-      lastName,
-      email,
-      login,
-      register,
-      logout,
-      restoreSession,
-    }}>
+    <AuthContext.Provider value={value}>
       {children}
     </AuthContext.Provider>
   );

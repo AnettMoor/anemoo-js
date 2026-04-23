@@ -1,86 +1,111 @@
-/* Login View Styles */
 .login-view {
   display: flex;
   justify-content: center;
   align-items: center;
-  min-height: calc(100vh - 60px);
+  min-height: calc(100vh - 80px);
   padding: 2rem 1rem;
 }
 
 .login-card {
+  background: white;
+  padding: 2.5rem;
+  border-radius: 18px;
+  box-shadow: 0 8px 40px rgba(0, 0, 0, 0.1);
   width: 100%;
   max-width: 420px;
-  background: white;
-  border-radius: 16px;
-  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.1);
-  padding: 2.5rem;
+  border: 1px solid #e2e8f0;
 }
 
+/* Header */
 .login-header {
   text-align: center;
   margin-bottom: 2rem;
 }
 
 .login-header-icon {
-  font-size: 3rem;
+  font-size: 2.75rem;
+  margin-bottom: 0.75rem;
   display: block;
-  margin-bottom: 1rem;
 }
 
-.login-header h1 {
-  margin: 0 0 0.5rem;
-  color: #2c3e50;
-  font-size: 1.75rem;
+.login-card h1 {
+  margin: 0 0 0.4rem;
+  color: #1e293b;
+  font-size: 1.65rem;
   font-weight: 700;
 }
 
-.login-header .subtitle {
-  margin: 0;
-  color: #606c76;
-  font-size: 1rem;
-}
-
-.login-card .form-group {
-  margin-bottom: 1.5rem;
-}
-
-.login-card .btn-primary {
-  width: 100%;
-  padding: 0.875rem;
-  font-size: 1rem;
-  margin-top: 0.5rem;
-}
-
-.register-link {
-  text-align: center;
-  margin-top: 1.5rem;
-  color: #606c76;
-}
-
-.register-link a {
-  color: #42b883;
-  text-decoration: none;
-  font-weight: 600;
-  margin-left: 0.5rem;
-}
-
-.register-link a:hover {
-  text-decoration: underline;
-}
-
-.error-message {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  padding: 0.875rem 1rem;
-  background: #fef2f2;
-  border: 1px solid #fecaca;
-  border-radius: 8px;
-  color: #e74c3c;
-  margin-bottom: 1rem;
+.login-card .subtitle {
+  color: #94a3b8;
   font-size: 0.9rem;
 }
 
-.error-icon {
-  font-size: 1.1rem;
+/* Form */
+.login-view .form-group {
+  margin-bottom: 1.25rem;
+}
+
+.login-view .form-group label {
+  display: block;
+  margin-bottom: 0.5rem;
+  color: #475569;
+  font-weight: 600;
+  font-size: 0.875rem;
+}
+
+.login-view .form-group input {
+  width: 100%;
+  padding: 0.8rem 1rem;
+  border: 2px solid #e2e8f0;
+  border-radius: 10px;
+  font-size: 0.95rem;
+  transition: all 0.2s ease;
+  background: #f8fafc;
+  color: #1e293b;
+}
+
+.login-view .form-group input:focus {
+  outline: none;
+  border-color: #42b883;
+  background: white;
+  box-shadow: 0 0 0 3px rgba(66, 184, 131, 0.15);
+}
+
+.login-view .form-group input:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+/* Full-width button */
+.btn-full {
+  width: 100%;
+  padding: 0.9rem;
+  font-size: 1rem;
+  margin-top: 0.5rem;
+  justify-content: center;
+  gap: 0.6rem;
+}
+
+/* Auth link */
+.auth-link {
+  margin-top: 1.5rem;
+  text-align: center;
+  color: #94a3b8;
+  font-size: 0.9rem;
+}
+
+.auth-link a {
+  color: #42b883;
+  text-decoration: none;
+  font-weight: 600;
+}
+
+.auth-link a:hover {
+  text-decoration: underline;
+}
+
+@media (max-width: 480px) {
+  .login-card {
+    padding: 2rem 1.5rem;
+  }
 }

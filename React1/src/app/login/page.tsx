@@ -48,8 +48,9 @@ function LoginForm() {
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               required
-              placeholder="Enter your email"
+              placeholder="you@example.com"
               autoComplete="email"
+              disabled={loading}
             />
           </div>
           
@@ -63,21 +64,24 @@ function LoginForm() {
               required
               placeholder="Enter your password"
               autoComplete="current-password"
+              disabled={loading}
             />
           </div>
           
-          <div className="error-message">
-            <span className="error-icon">⚠️</span>
-            <span className="error-text">{error}</span>
-          </div>
+          {error && (
+            <div className="error-banner" role="alert">
+              <span className="error-icon">⚠️</span>
+              <span>{error}</span>
+            </div>
+          )}
           
-          <button type="submit" disabled={loading} className="btn-primary">
-            {loading ? 'Signing in...' : 'Sign In'}
+          <button type="submit" disabled={loading} className="btn-primary btn-full">
+            {loading ? 'Signing in…' : 'Sign In'}
           </button>
         </form>
         
-        <p className="register-link">
-          Don't have an account? 
+        <p className="auth-link">
+          Don't have an account?{' '}
           <a href="/register">Create one</a>
         </p>
       </div>

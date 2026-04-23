@@ -1,5 +1,7 @@
 import type { Metadata } from 'next';
 import { AuthProvider, TaskProvider } from '@/context';
+import { ToastProvider } from '@/components/Toast';
+import { ConfirmProvider } from '@/components/ConfirmDialog';
 import Header from '@/components/Header';
 import './globals.css';
 
@@ -18,8 +20,14 @@ export default function RootLayout({
       <body>
         <AuthProvider>
           <TaskProvider>
-            <Header />
-            {children}
+            <ToastProvider>
+              <ConfirmProvider>
+                <Header />
+                <main className="app-main">
+                  {children}
+                </main>
+              </ConfirmProvider>
+            </ToastProvider>
           </TaskProvider>
         </AuthProvider>
       </body>

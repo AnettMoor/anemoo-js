@@ -69,7 +69,9 @@ async function handleCreateTask() {
     syncDt: now,
   };
 
+  //call taskstore (data and api logic)
   const result = await taskStore.createTask(task);
+
   if (result) {
     newTaskName.value = '';
     selectedDueDate.value = '';

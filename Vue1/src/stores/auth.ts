@@ -75,7 +75,8 @@ export const useAuthStore = defineStore('auth', () => {
   const loading = ref(false);
   const error = ref<string | null>(null);
 
-  // Getters
+  // Getters, auto recalculate when underlying state changes
+  // without isauth getter, we would have to check token validity manually in each component that needs to know if user is logged in
   const isAuthenticated = computed(() => {
     //user is authenticated when user exists + has a token and token is not expired
     if (!user.value?.token) return false;

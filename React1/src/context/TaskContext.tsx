@@ -1,16 +1,16 @@
 'use client';
 
-import React, { createContext, useContext, useState, ReactNode } from 'react';
+import React, { createContext, useContext, useState, useCallback, useMemo, useRef, ReactNode } from 'react';
 import { api } from '@/services';
-import type { 
-  TodoTask, 
-  TodoTaskCreate, 
-  TodoCategory, 
-  TodoCategoryCreate, 
-  TodoCategoryEdit, 
-  TodoPriority, 
-  TodoPriorityCreate, 
-  TodoPriorityEdit 
+import type {
+  TodoTask,
+  TodoTaskCreate,
+  TodoCategory,
+  TodoCategoryCreate,
+  TodoCategoryEdit,
+  TodoPriority,
+  TodoPriorityCreate,
+  TodoPriorityEdit
 } from '@/types';
 
 interface TaskContextType {
@@ -47,12 +47,18 @@ export function TaskProvider({ children }: { children: ReactNode }) {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const activeTasks = tasks.filter(t => !t.isArchived);
-  const completedTasks = tasks.filter(t => t.isCompleted);
-  const pendingTasks = tasks.filter(t => !t.isCompleted);
+  // Refs to track latest state for use inside useCallback closures
+  const tasksRef = useRef(tasks);
+  tasksRef.current = tasks;
+  const prioritiesRef = useRef(priorities);
+  prioritiesRef.current = priorities;
+
+  const activeTasks = useMemo(() => tasks.filter(t => !t.isArchived), [tasks]);
+  const completedTasks = useMemo(() => tasks.filter(t => t.isCompleted), [tasks]);
+  const pendingTasks = useMemo(() => tasks.filter(t => !t.isCompleted), [tasks]);
 
   // Task Actions
-  const fetchTasks = async (): Promise<void> => {
+  const fetchTasks = useCallback(async (): Promise<void> => {
     setLoading(true);
     setError(null);
     
@@ -64,9 +70,9 @@ export function TaskProvider({ children }: { children: ReactNode }) {
     } finally {
       setLoading(false);
     }
-  };
+  }, []);
 
-  const createTask = async (task: TodoTaskCreate): Promise<TodoTask | null> => {
+  const createTask = useCallback(async (task: TodoTaskCreate): Promise<TodoTask | null> => {
     setLoading(true);
     setError(null);
     
@@ -80,25 +86,32 @@ export function TaskProvider({ children }: { children: ReactNode }) {
     } finally {
       setLoading(false);
     }
-  };
+  }, []);
 
-  const updateTask = async (id: string, task: TodoTaskCreate): Promise<TodoTask | null> => {
+  const updateTask = useCallback(async (id: string, task: TodoTaskCreate): Promise<TodoTask | null> => {
     setLoading(true);
     setError(null);
     
     try {
       const updated = await api.updateTodoTask(id, task);
-      setTasks(prev => prev.map(t => t.id === id ? updated : t));
-      return updated;
+      let result: TodoTask | null = null;
+      setTasks(prev => prev.map(t => {
+        if (t.id !== id) return t;
+        // If API returns 204 No Content (undefined), merge edit data with existing
+        const merged = updated ?? { ...t, ...task } as TodoTask;
+        result = merged;
+        return merged;
+      }));
+      return result;
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Failed to update task');
       return null;
     } finally {
       setLoading(false);
     }
-  };
+  }, []);
 
-  const deleteTask = async (id: string): Promise<boolean> => {
+  const deleteTask = useCallback(async (id: string): Promise<boolean> => {
     setLoading(true);
     setError(null);
     
@@ -112,17 +125,27 @@ export function TaskProvider({ children }: { children: ReactNode }) {
     } finally {
       setLoading(false);
     }
-  };
+  }, []);
 
-  const toggleTaskComplete = async (id: string): Promise<void> => {
-    const task = tasks.find(t => t.id === id);
-    if (task) {
-      await updateTask(id, { ...task, isCompleted: !task.isCompleted });
+  const toggleTaskComplete = useCallback(async (id: string): Promise<void> => {
+    const task = tasksRef.current.find(t => t.id === id);
+    if (!task) return;
+
+    const toggled = { ...task, isCompleted: !task.isCompleted };
+
+    // Optimistic update
+    setTasks(prev => prev.map(t => t.id === id ? toggled : t));
+
+    try {
+      await api.updateTodoTask(id, toggled);
+    } catch {
+      // Revert on failure
+      setTasks(prev => prev.map(t => t.id === id ? task : t));
     }
-  };
+  }, []);
 
   // Category Actions
-  const fetchCategories = async (): Promise<void> => {
+  const fetchCategories = useCallback(async (): Promise<void> => {
     setLoading(true);
     setError(null);
     
@@ -134,9 +157,9 @@ export function TaskProvider({ children }: { children: ReactNode }) {
     } finally {
       setLoading(false);
     }
-  };
+  }, []);
 
-  const createCategory = async (category: TodoCategoryCreate): Promise<TodoCategory | null> => {
+  const createCategory = useCallback(async (category: TodoCategoryCreate): Promise<TodoCategory | null> => {
     setLoading(true);
     setError(null);
     
@@ -150,25 +173,32 @@ export function TaskProvider({ children }: { children: ReactNode }) {
     } finally {
       setLoading(false);
     }
-  };
+  }, []);
 
-  const updateCategory = async (id: string, category: TodoCategoryEdit): Promise<TodoCategory | null> => {
+  const updateCategory = useCallback(async (id: string, category: TodoCategoryEdit): Promise<TodoCategory | null> => {
     setLoading(true);
     setError(null);
     
     try {
       const updated = await api.updateTodoCategory(id, category);
-      setCategories(prev => prev.map(c => c.id === id ? updated : c));
-      return updated;
+      let result: TodoCategory | null = null;
+      setCategories(prev => prev.map(c => {
+        if (c.id !== id) return c;
+        // If API returns 204 No Content (undefined), merge edit data with existing
+        const merged = updated ?? { ...c, ...category } as TodoCategory;
+        result = merged;
+        return merged;
+      }));
+      return result;
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Failed to update category');
       return null;
     } finally {
       setLoading(false);
     }
-  };
+  }, []);
 
-  const deleteCategory = async (id: string): Promise<boolean> => {
+  const deleteCategory = useCallback(async (id: string): Promise<boolean> => {
     setLoading(true);
     setError(null);
     
@@ -182,10 +212,10 @@ export function TaskProvider({ children }: { children: ReactNode }) {
     } finally {
       setLoading(false);
     }
-  };
+  }, []);
 
   // Priority Actions
-  const fetchPriorities = async (): Promise<void> => {
+  const fetchPriorities = useCallback(async (): Promise<void> => {
     setLoading(true);
     setError(null);
     
@@ -197,9 +227,9 @@ export function TaskProvider({ children }: { children: ReactNode }) {
     } finally {
       setLoading(false);
     }
-  };
+  }, []);
 
-  const createPriority = async (priority: TodoPriorityCreate): Promise<TodoPriority | null> => {
+  const createPriority = useCallback(async (priority: TodoPriorityCreate): Promise<TodoPriority | null> => {
     setLoading(true);
     setError(null);
     
@@ -213,14 +243,14 @@ export function TaskProvider({ children }: { children: ReactNode }) {
     } finally {
       setLoading(false);
     }
-  };
+  }, []);
 
-  const updatePriority = async (id: string, priority: TodoPriorityCreate): Promise<TodoPriority | null> => {
+  const updatePriority = useCallback(async (id: string, priority: TodoPriorityCreate): Promise<TodoPriority | null> => {
     setLoading(true);
     setError(null);
     
     try {
-      const existingPriority = priorities.find(p => p.id === id);
+      const existingPriority = prioritiesRef.current.find(p => p.id === id);
       if (!existingPriority) {
         throw new Error('Priority not found');
       }
@@ -235,17 +265,23 @@ export function TaskProvider({ children }: { children: ReactNode }) {
       };
       
       const updated = await api.updateTodoPriority(id, priorityEdit);
-      setPriorities(prev => prev.map(p => p.id === id ? updated : p));
-      return updated;
+      let result: TodoPriority | null = null;
+      setPriorities(prev => prev.map(p => {
+        if (p.id !== id) return p;
+        const merged = updated ?? { ...p, ...priorityEdit } as TodoPriority;
+        result = merged;
+        return merged;
+      }));
+      return result;
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Failed to update priority');
       return null;
     } finally {
       setLoading(false);
     }
-  };
+  }, []);
 
-  const deletePriority = async (id: string): Promise<boolean> => {
+  const deletePriority = useCallback(async (id: string): Promise<boolean> => {
     setLoading(true);
     setError(null);
     
@@ -259,42 +295,62 @@ export function TaskProvider({ children }: { children: ReactNode }) {
     } finally {
       setLoading(false);
     }
-  };
+  }, []);
 
   // Initialize all data
-  const initialize = async (): Promise<void> => {
-    await Promise.all([
-      fetchTasks(),
-      fetchCategories(),
-      fetchPriorities(),
-    ]);
-  };
+  const initialize = useCallback(async (): Promise<void> => {
+    setLoading(true);
+    setError(null);
+    try {
+      const [tasksData, categoriesData, prioritiesData] = await Promise.all([
+        api.getTodoTasks(),
+        api.getTodoCategories(),
+        api.getTodoPriorities(),
+      ]);
+      setTasks(tasksData);
+      setCategories(categoriesData);
+      setPriorities(prioritiesData);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Failed to load data');
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  const value = useMemo(() => ({
+    tasks,
+    categories,
+    priorities,
+    loading,
+    error,
+    activeTasks,
+    completedTasks,
+    pendingTasks,
+    fetchTasks,
+    createTask,
+    updateTask,
+    deleteTask,
+    toggleTaskComplete,
+    fetchCategories,
+    createCategory,
+    updateCategory,
+    deleteCategory,
+    fetchPriorities,
+    createPriority,
+    updatePriority,
+    deletePriority,
+    initialize,
+  }), [
+    tasks, categories, priorities, loading, error,
+    activeTasks, completedTasks, pendingTasks,
+    fetchTasks, createTask, updateTask, deleteTask, toggleTaskComplete,
+    fetchCategories, createCategory, updateCategory, deleteCategory,
+    fetchPriorities, createPriority, updatePriority, deletePriority,
+    initialize,
+  ]);
 
   return (
-    <TaskContext.Provider value={{
-      tasks,
-      categories,
-      priorities,
-      loading,
-      error,
-      activeTasks,
-      completedTasks,
-      pendingTasks,
-      fetchTasks,
-      createTask,
-      updateTask,
-      deleteTask,
-      toggleTaskComplete,
-      fetchCategories,
-      createCategory,
-      updateCategory,
-      deleteCategory,
-      fetchPriorities,
-      createPriority,
-      updatePriority,
-      deletePriority,
-      initialize,
-    }}>
+    <TaskContext.Provider value={value}>
       {children}
     </TaskContext.Provider>
   );

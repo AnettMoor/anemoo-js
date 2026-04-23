@@ -17,6 +17,9 @@ import type {
 const API_VERSION = '1';
 const API_BASE = `/api/v${API_VERSION}`;
 
+// Default request timeout in milliseconds
+const REQUEST_TIMEOUT_MS = 15_000;
+
 /**
  * API Service - handles all HTTP requests to the backend
  * Base URL: /api/v1
@@ -29,7 +32,8 @@ class ApiService {
     this.refreshTokenCallback = callback;
   }
 
-  private getHeaders(): HeadersInit {
+  /** Build headers that include the JWT Bearer token if one is stored */
+  private getAuthHeaders(): HeadersInit {
     const token = typeof window !== 'undefined' ? localStorage.getItem('jwt_token') : null;
     const headers: HeadersInit = {
       'Content-Type': 'application/json',
@@ -41,8 +45,47 @@ class ApiService {
     return headers;
   }
 
-  private getAuthHeaders(): HeadersInit {
-    return this.getHeaders();
+  /** Build headers WITHOUT an Authorization header (used for auth endpoints) */
+  private getPublicHeaders(): HeadersInit {
+    return {
+      'Content-Type': 'application/json',
+      'Accept': 'application/json',
+    };
+  }
+
+  /** Wraps fetch() with an AbortController timeout so requests never hang forever */
+  private async fetchWithTimeout(
+    url: string,
+    options: RequestInit,
+    timeoutMs = REQUEST_TIMEOUT_MS,
+  ): Promise<Response> {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), timeoutMs);
+    try {
+      return await fetch(url, { ...options, signal: controller.signal });
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+
+  /** Parse and throw a descriptive error from a non-OK response */
+  private async throwResponseError(response: Response): Promise<never> {
+    const text = await response.text().catch(() => '');
+    let message = `HTTP ${response.status}: ${response.statusText}`;
+    if (text) {
+      try {
+        const json = JSON.parse(text);
+        message =
+          json.detail ||
+          json.title ||
+          json.message ||
+          (Array.isArray(json.messages) && json.messages[0]) ||
+          JSON.stringify(json);
+      } catch {
+        message = text;
+      }
+    }
+    throw new Error(message);
   }
 
   // Helper method to make authenticated requests with automatic token refresh
@@ -51,32 +94,39 @@ class ApiService {
     options: RequestInit,
     retryCount = 0
   ): Promise<T> {
-    const response = await fetch(url, {
+    const response = await this.fetchWithTimeout(url, {
       ...options,
       headers: this.getAuthHeaders(),
     });
 
     if (response.status === 401 && retryCount === 0 && this.refreshTokenCallback) {
-      console.log('Token expired, attempting refresh...');
       const refreshed = await this.refreshTokenCallback();
       if (refreshed) {
-        console.log('Token refreshed, retrying request...');
         return this.authenticatedFetch<T>(url, options, retryCount + 1);
       }
+      throw new Error('Session expired. Please log in again.');
     }
 
     return this.handleResponse<T>(response);
   }
 
+  /** Parse a successful response body. Throws on non-OK responses. */
   private async handleResponse<T>(response: Response): Promise<T> {
+    // Throw on non-OK responses
+    if (!response.ok) {
+      await this.throwResponseError(response);
+    }
+    
     // Handle empty responses (204 No Content)
     if (response.status === 204) {
       return undefined as T;
     }
     
-    const contentType = response.headers.get('content-type');
-    if (contentType && contentType.includes('application/json')) {
-      return response.json() as Promise<T>;
+    const contentType = response.headers.get('content-type') ?? '';
+    if (contentType.includes('application/json') || contentType.includes('text/plain')) {
+      const text = await response.text();
+      if (!text) return undefined as T;
+      return JSON.parse(text) as T;
     }
     
     return undefined as T;
@@ -85,77 +135,39 @@ class ApiService {
   // ==================== Account / Auth ====================
 
   /**
-   * POST /api/v{version}/Account/Login
+   * POST /api/v1/Account/Login
+   * Does NOT send an Authorization header.
    */
   async login(credentials: Login): Promise<JwtResponse> {
-    const response = await fetch(`${API_BASE}/Account/Login`, {
+    const response = await this.fetchWithTimeout(`${API_BASE}/Account/Login`, {
       method: 'POST',
-      headers: this.getHeaders(),
+      headers: this.getPublicHeaders(),
       body: JSON.stringify(credentials),
     });
-    
-    // Handle error responses
-    if (!response.ok) {
-      const responseText = await response.text();
-      try {
-        const errorData = JSON.parse(responseText);
-        throw new Error(errorData.detail || errorData.title || errorData.message || JSON.stringify(errorData));
-      } catch (parseErr) {
-        throw new Error(responseText || `HTTP ${response.status}: ${response.statusText}`);
-      }
-    }
-    
     return this.handleResponse<JwtResponse>(response);
   }
 
   /**
-   * POST /api/v{version}/Account/Register
+   * POST /api/v1/Account/Register
+   * Does NOT send an Authorization header.
    */
   async register(data: Register): Promise<Message> {
-    console.log('Register request:', JSON.stringify(data));
-    
-    const response = await fetch(`${API_BASE}/Account/Register`, {
+    const response = await this.fetchWithTimeout(`${API_BASE}/Account/Register`, {
       method: 'POST',
-      headers: this.getHeaders(),
+      headers: this.getPublicHeaders(),
       body: JSON.stringify(data),
     });
-    
-    console.log('Register response status:', response.status);
-    console.log('Register response statusText:', response.statusText);
-    console.log('Register response headers:', Object.fromEntries(response.headers.entries()));
-    const responseText = await response.text();
-    console.log('Register response body length:', responseText.length);
-    console.log('Register response body:', responseText);
-    
-    if (!response.ok) {
-      // Try to parse as JSON even on error
-      try {
-        const errorData = JSON.parse(responseText);
-        throw new Error(errorData.detail || errorData.title || JSON.stringify(errorData));
-      } catch (parseErr) {
-        throw new Error(responseText || `HTTP ${response.status}: ${response.statusText}`);
-      }
-    }
-    
-    // Handle empty responses (204 No Content)
-    if (response.status === 204) {
-      return { messages: [] } as Message;
-    }
-    
-    if (!responseText) {
-      return { messages: ['Registration successful'] } as Message;
-    }
-    
-    return JSON.parse(responseText) as Message;
+    return this.handleResponse<Message>(response);
   }
 
   /**
-   * POST /api/v{version}/Account/RefreshToken
+   * POST /api/v1/Account/RefreshToken
+   * Does NOT send an Authorization header — the expired JWT is in the request body.
    */
   async refreshToken(model: RefreshTokenModel): Promise<JwtResponse> {
-    const response = await fetch(`${API_BASE}/Account/RefreshToken`, {
+    const response = await this.fetchWithTimeout(`${API_BASE}/Account/RefreshToken`, {
       method: 'POST',
-      headers: this.getHeaders(),
+      headers: this.getPublicHeaders(),
       body: JSON.stringify(model),
     });
     return this.handleResponse<JwtResponse>(response);
