@@ -4,3 +4,11 @@ README.md
 docker-compose.yml
 .dockerignore
 node_modules
+React1
+Vue1
+express1
+plans
+screenshots
+.vscode
+package-lock.json
+package.json
