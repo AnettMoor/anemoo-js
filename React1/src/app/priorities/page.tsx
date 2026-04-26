@@ -4,7 +4,6 @@ import { useState, useEffect } from 'react';
 import { useTasks } from '@/context';
 import { useToast } from '@/components/Toast';
 import { useConfirm } from '@/components/ConfirmDialog';
-import type { TodoPriorityEdit } from '@/types';
 import '@/app/priorities.css';
 
 const PRIORITY_COLORS = ['#22c55e', '#3b82f6', '#f59e0b', '#ef4444', '#8b5cf6', '#ec4899'];
@@ -84,21 +83,16 @@ export default function PrioritiesPage() {
     const existing = priorities.find(p => p.id === editingPriorityId);
     if (!existing) return;
 
-    const updated: TodoPriorityEdit = {
-      id: editingPriorityId,
-      appUserId: existing.appUserId,
-      priorityName: editPriorityName.trim(),
-      prioritySort: existing.prioritySort,
-      tag: editPriorityTag.trim() || undefined,
-      syncDt: new Date().toISOString(),
-    };
-
-    const result = await updatePriority(editingPriorityId, updated);
-    if (result) {
+    try {
+      await updatePriority(editingPriorityId, {
+        priorityName: editPriorityName.trim(),
+        prioritySort: existing.prioritySort,
+        tag: editPriorityTag.trim() || undefined,
+      });
       cancelEdit();
       toast.show('Priority updated!', 'success');
-    } else {
-      setEditError(error ?? 'Failed to update priority.');
+    } catch (e) {
+      setEditError(e instanceof Error ? e.message : 'Failed to update priority.');
     }
   };
 

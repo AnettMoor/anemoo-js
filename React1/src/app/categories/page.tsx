@@ -83,15 +83,15 @@ export default function CategoriesPage() {
       categoryName: editCategoryName.trim(),
       categorySort: existing.categorySort,
       tag: editCategoryTag.trim() || undefined,
-      syncDt: new Date().toISOString(),
+      syncDt: existing.syncDt,
     };
 
-    const result = await updateCategory(editingCategoryId, updated);
-    if (result) {
+    try {
+      await updateCategory(editingCategoryId, updated);
       cancelEdit();
       toast.show('Category updated!', 'success');
-    } else {
-      setEditError(error ?? 'Failed to update category.');
+    } catch (e) {
+      setEditError(e instanceof Error ? e.message : 'Failed to update category.');
     }
   };
 

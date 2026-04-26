@@ -169,12 +169,12 @@ export default function TasksPage() {
       syncDt: now,
     };
 
-    const result = await updateTask(editingTaskId, task);
-    if (result) {
+    try {
+      await updateTask(editingTaskId, task);
       cancelEditTask();
       toast.show('Task updated!', 'success');
-    } else {
-      setEditError(error ?? 'Failed to update task.');
+    } catch (e) {
+      setEditError(e instanceof Error ? e.message : 'Failed to update task.');
     }
   };
 

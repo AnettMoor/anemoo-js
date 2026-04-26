@@ -104,8 +104,9 @@ export function TaskProvider({ children }: { children: ReactNode }) {
       }));
       return result;
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Failed to update task');
-      return null;
+      const msg = e instanceof Error ? e.message : 'Failed to update task';
+      setError(msg);
+      throw new Error(msg);
     } finally {
       setLoading(false);
     }
@@ -191,8 +192,9 @@ export function TaskProvider({ children }: { children: ReactNode }) {
       }));
       return result;
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Failed to update category');
-      return null;
+      const msg = e instanceof Error ? e.message : 'Failed to update category';
+      setError(msg);
+      throw new Error(msg);
     } finally {
       setLoading(false);
     }
@@ -274,8 +276,9 @@ export function TaskProvider({ children }: { children: ReactNode }) {
       }));
       return result;
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Failed to update priority');
-      return null;
+      const msg = e instanceof Error ? e.message : 'Failed to update priority';
+      setError(msg);
+      throw new Error(msg);
     } finally {
       setLoading(false);
     }
