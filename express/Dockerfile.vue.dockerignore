@@ -1,0 +1,16 @@
+.git
+*.md
+.gitlab-ci.yml
+.dockerignore
+.vscode
+plans
+screenshots
+A1
+A2
+React1
+**/node_modules
+**/.next
+**/dist
+Vue1/dist
+express/dist
+express/data

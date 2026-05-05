@@ -10,18 +10,14 @@ COPY . .
 RUN npm run build
 
 # ── Production stage ─────────────────────────────────────────
-FROM node:20-alpine AS production
+FROM nginx:alpine AS production
 
-WORKDIR /app
+# Copy static export output
+COPY --from=build /app/out /usr/share/nginx/html
 
-ENV NODE_ENV=production
-ENV PORT=86
-ENV HOSTNAME=0.0.0.0
+# Copy custom nginx config (handles SPA routing + API proxy)
+COPY nginx.conf /etc/nginx/conf.d/default.conf
 
-# Copy the standalone server and static assets from the build stage
-COPY --from=build /app/.next/standalone ./
-COPY --from=build /app/.next/static ./.next/static
+EXPOSE 80
 
-EXPOSE 86
-
-CMD ["node", "server.js"]
+CMD ["nginx", "-g", "daemon off;"]

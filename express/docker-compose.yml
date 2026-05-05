@@ -1,17 +1,17 @@
 services:
   # ── Vue + Express (port 90) ──────────────────────────────────────
+  # anett-moor-vueexpress.proxy.itcollege.ee → 192.168.181.135:90
   vue-express:
     build:
-      context: .
-      dockerfile: Dockerfile
+      context: ..
+      dockerfile: express/Dockerfile.vue
     ports:
       - "90:90"
     volumes:
       - vue-data:/app/data
-      - ../Vue1/dist:/app/public-vue:ro
     environment:
       - PORT=90
-      - FRONTEND_DIR=/app/public-vue
+      - FRONTEND_DIR=./public
       - JWT_SECRET=${JWT_SECRET:-change-me-to-a-random-secret-at-least-32-chars}
       - JWT_EXPIRES_IN=${JWT_EXPIRES_IN:-15m}
       - REFRESH_TOKEN_EXPIRES_IN_DAYS=${REFRESH_TOKEN_EXPIRES_IN_DAYS:-7}
@@ -19,18 +19,18 @@ services:
     restart: unless-stopped
 
   # ── React + Express (port 91) ────────────────────────────────────
+  # anett-moor-reactexpress.proxy.itcollege.ee → 192.168.181.135:91
   react-express:
     build:
-      context: .
-      dockerfile: Dockerfile
+      context: ..
+      dockerfile: express/Dockerfile.react
     ports:
       - "91:91"
     volumes:
       - react-data:/app/data
-      - ../React1/out:/app/public-react:ro
     environment:
       - PORT=91
-      - FRONTEND_DIR=/app/public-react
+      - FRONTEND_DIR=./public
       - JWT_SECRET=${JWT_SECRET:-change-me-to-a-random-secret-at-least-32-chars}
       - JWT_EXPIRES_IN=${JWT_EXPIRES_IN:-15m}
       - REFRESH_TOKEN_EXPIRES_IN_DAYS=${REFRESH_TOKEN_EXPIRES_IN_DAYS:-7}

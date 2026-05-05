@@ -1,0 +1,41 @@
+# ── React frontend build ──────────────────────────────────────
+FROM node:20-alpine AS react-build
+
+WORKDIR /app
+COPY React1/package*.json ./
+RUN npm ci
+COPY React1/ .
+RUN npm run build
+
+# ── Express backend build ─────────────────────────────────────
+FROM node:20-alpine AS express-build
+
+WORKDIR /app
+COPY express/package*.json ./
+RUN npm ci
+COPY express/ .
+RUN npm run build
+
+# ── Production ────────────────────────────────────────────────
+FROM node:20-alpine AS production
+
+WORKDIR /app
+ENV NODE_ENV=production
+ENV PORT=91
+ENV FRONTEND_DIR=./public
+
+COPY --from=express-build /app/package*.json ./
+RUN npm ci --omit=dev
+
+# Compiled Express JS
+COPY --from=express-build /app/dist ./dist
+
+# React static export output
+COPY --from=react-build /app/out ./public
+
+# SQLite data directory
+RUN mkdir -p /app/data
+
+EXPOSE 91
+
+CMD ["node", "dist/index.js"]
