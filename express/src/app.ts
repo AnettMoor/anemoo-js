@@ -47,7 +47,7 @@ app.use('/api/v1/TodoPriorities', authenticate, todoPrioritiesRouter);
 
 // Fix #16: JSON 404 for unmatched API routes (before error handler)
 app.use('/api', (req, res) => {
-  res.status(404).json({ error: 'Endpoint not found' });
+  res.status(404).json({ message: 'Endpoint not found' });
 });
 
 app.use(errorHandler);

@@ -39,7 +39,7 @@ router.get('/:id', (req: Request, res: Response) => {
     .prepare('SELECT * FROM categories WHERE id = ? AND user_id = ?')
     .get(req.params.id as string, req.user!.userId);
   if (!row) {
-    res.status(404).json({ error: 'Category not found' });
+    res.status(404).json({ message: 'Category not found' });
     return;
   }
   res.json(mapRow(row));
@@ -49,7 +49,7 @@ router.get('/:id', (req: Request, res: Response) => {
 router.post('/', (req: Request, res: Response) => {
   const name = req.body.categoryName;
   if (!name || typeof name !== 'string' || name.trim() === '') {
-    res.status(400).json({ errors: ['categoryName is required'] });
+    res.status(400).json({ messages: ['categoryName is required'] });
     return;
   }
   const id = req.body.id || uuidv4();
@@ -65,14 +65,14 @@ router.post('/', (req: Request, res: Response) => {
 router.put('/:id', (req: Request, res: Response) => {
   const name = req.body.categoryName;
   if (!name || typeof name !== 'string' || name.trim() === '') {
-    res.status(400).json({ errors: ['categoryName is required'] });
+    res.status(400).json({ messages: ['categoryName is required'] });
     return;
   }
   const existing = getDb()
     .prepare('SELECT * FROM categories WHERE id = ? AND user_id = ?')
     .get(req.params.id as string, req.user!.userId);
   if (!existing) {
-    res.status(404).json({ error: 'Category not found' });
+    res.status(404).json({ message: 'Category not found' });
     return;
   }
   getDb().prepare('UPDATE categories SET name = ? WHERE id = ? AND user_id = ?')
@@ -88,7 +88,7 @@ router.delete('/:id', (req: Request, res: Response) => {
     .prepare('DELETE FROM categories WHERE id = ? AND user_id = ?')
     .run(req.params.id as string, req.user!.userId);
   if (result.changes === 0) {
-    res.status(404).json({ error: 'Category not found' });
+    res.status(404).json({ message: 'Category not found' });
     return;
   }
   res.status(204).send();

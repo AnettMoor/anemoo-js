@@ -82,7 +82,7 @@ router.get('/', (req: Request, res: Response) => {
 router.get('/:id', (req: Request, res: Response) => {
   const task = taskRepository.findById(req.params.id as string, req.user!.userId);
   if (!task) {
-    res.status(404).json({ error: 'Task not found' });
+    res.status(404).json({ message: 'Task not found' });
     return;
   }
   res.json(task);
@@ -92,7 +92,7 @@ router.get('/:id', (req: Request, res: Response) => {
 router.post('/', (req: Request, res: Response) => {
   const { valid, errors } = validateCreateTask(req.body);
   if (!valid) {
-    res.status(400).json({ errors });
+    res.status(400).json({ messages: errors });
     return;
   }
 
@@ -104,13 +104,13 @@ router.post('/', (req: Request, res: Response) => {
 router.put('/:id', (req: Request, res: Response) => {
   const { valid, errors } = validateUpdateTask(req.body);
   if (!valid) {
-    res.status(400).json({ errors });
+    res.status(400).json({ messages: errors });
     return;
   }
 
   const task = taskRepository.update(req.params.id as string, req.body, req.user!.userId);
   if (!task) {
-    res.status(404).json({ error: 'Task not found' });
+    res.status(404).json({ message: 'Task not found' });
     return;
   }
   res.json(task);
@@ -124,13 +124,13 @@ router.patch('/:id', (req: Request, res: Response) => {
     errors.push('title must be a non-empty string');
   }
   if (errors.length > 0) {
-    res.status(400).json({ errors });
+    res.status(400).json({ messages: errors });
     return;
   }
 
   const task = taskRepository.partialUpdate(req.params.id as string, req.body, req.user!.userId);
   if (!task) {
-    res.status(404).json({ error: 'Task not found' });
+    res.status(404).json({ message: 'Task not found' });
     return;
   }
   res.json(task);
@@ -140,7 +140,7 @@ router.patch('/:id', (req: Request, res: Response) => {
 router.delete('/:id', (req: Request, res: Response) => {
   const deleted = taskRepository.delete(req.params.id as string, req.user!.userId);
   if (!deleted) {
-    res.status(404).json({ error: 'Task not found' });
+    res.status(404).json({ message: 'Task not found' });
     return;
   }
   res.status(204).send();

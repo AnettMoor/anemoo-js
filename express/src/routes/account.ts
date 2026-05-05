@@ -12,13 +12,13 @@ router.post('/register', async (req: Request, res: Response) => {
   const { email, password, firstName, lastName } = req.body;
 
   if (!email || !password || !firstName || !lastName) {
-    res.status(400).json({ errors: ['All fields are required'] });
+    res.status(400).json({ messages: ['All fields are required'] });
     return;
   }
 
   // Fix #18: password minimum 8 characters (lecture rule)
   if (typeof password !== 'string' || password.length < 8) {
-    res.status(400).json({ errors: ['Password must be at least 8 characters'] });
+    res.status(400).json({ messages: ['Password must be at least 8 characters'] });
     return;
   }
 
@@ -26,7 +26,7 @@ router.post('/register', async (req: Request, res: Response) => {
   const db = getDb();
   const existing = db.prepare('SELECT id FROM users WHERE email = ?').get(email);
   if (existing) {
-    res.status(409).json({ error: 'Email already registered' });
+    res.status(409).json({ message: 'Email already exists' });
     return;
   }
 
@@ -53,13 +53,13 @@ router.post('/login', async (req: Request, res: Response) => {
   const db = getDb();
   const user: any = db.prepare('SELECT * FROM users WHERE email = ?').get(email);
   if (!user) {
-    res.status(401).json({ error: 'Invalid email or password' });
+    res.status(401).json({ message: 'User/Password problem!' });
     return;
   }
 
   const valid = await bcrypt.compare(password, user.password_hash);
   if (!valid) {
-    res.status(401).json({ error: 'Invalid email or password' });
+    res.status(401).json({ message: 'User/Password problem!' });
     return;
   }
 
@@ -81,7 +81,7 @@ const refreshHandler = (req: Request, res: Response) => {
   const { refreshToken } = req.body;
 
   if (!refreshToken) {
-    res.status(400).json({ error: 'Refresh token required' });
+    res.status(400).json({ message: 'Refresh token required' });
     return;
   }
 
@@ -93,7 +93,7 @@ const refreshHandler = (req: Request, res: Response) => {
     .get(refreshToken);
 
   if (!stored) {
-    res.status(401).json({ error: 'Invalid or expired refresh token' });
+    res.status(401).json({ message: 'Invalid or expired refresh token' });
     return;
   }
 

@@ -49,7 +49,7 @@ router.get('/:id', (req: Request, res: Response) => {
     .prepare('SELECT * FROM tasks WHERE id = ? AND user_id = ?')
     .get(req.params.id as string, req.user!.userId);
   if (!row) {
-    res.status(404).json({ error: 'Task not found' });
+    res.status(404).json({ message: 'Task not found' });
     return;
   }
   res.json(mapRow(row));
@@ -59,7 +59,7 @@ router.get('/:id', (req: Request, res: Response) => {
 router.post('/', (req: Request, res: Response) => {
   const taskName = req.body.taskName;
   if (!taskName || typeof taskName !== 'string' || taskName.trim() === '') {
-    res.status(400).json({ errors: ['taskName is required'] });
+    res.status(400).json({ messages: ['taskName is required'] });
     return;
   }
 
@@ -92,7 +92,7 @@ router.post('/', (req: Request, res: Response) => {
 router.put('/:id', (req: Request, res: Response) => {
   const taskName = req.body.taskName;
   if (!taskName || typeof taskName !== 'string' || taskName.trim() === '') {
-    res.status(400).json({ errors: ['taskName is required'] });
+    res.status(400).json({ messages: ['taskName is required'] });
     return;
   }
 
@@ -100,7 +100,7 @@ router.put('/:id', (req: Request, res: Response) => {
     .prepare('SELECT * FROM tasks WHERE id = ? AND user_id = ?')
     .get(req.params.id as string, req.user!.userId);
   if (!existing) {
-    res.status(404).json({ error: 'Task not found' });
+    res.status(404).json({ message: 'Task not found' });
     return;
   }
 
@@ -135,7 +135,7 @@ router.delete('/:id', (req: Request, res: Response) => {
     .prepare('DELETE FROM tasks WHERE id = ? AND user_id = ?')
     .run(req.params.id as string, req.user!.userId);
   if (result.changes === 0) {
-    res.status(404).json({ error: 'Task not found' });
+    res.status(404).json({ message: 'Task not found' });
     return;
   }
   res.status(204).send();

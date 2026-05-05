@@ -15,7 +15,7 @@ export function authenticate(req: Request, res: Response, next: NextFunction): v
   const header = req.headers.authorization;
 
   if (!header || !header.startsWith('Bearer ')) {
-    res.status(401).json({ error: 'Authorization header required' });
+    res.status(401).json({ message: 'Authorization header required' });
     return;
   }
 
@@ -26,6 +26,6 @@ export function authenticate(req: Request, res: Response, next: NextFunction): v
     req.user = { userId: payload.userId, email: payload.email };
     next();
   } catch {
-    res.status(401).json({ error: 'Invalid or expired token' });
+    res.status(401).json({ message: 'Invalid or expired token' });
   }
 }
