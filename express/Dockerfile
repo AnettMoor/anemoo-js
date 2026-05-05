@@ -24,9 +24,6 @@ RUN npm ci --omit=dev
 COPY --from=build /app/dist ./dist
 COPY --from=build /app/src/db/schema.sql ./dist/db/schema.sql
 
-# Create data directory for SQLite
-RUN mkdir -p /app/data
-
 EXPOSE 89
 
 CMD ["node", "dist/index.js"]

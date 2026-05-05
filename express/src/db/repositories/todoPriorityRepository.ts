@@ -1,62 +1,41 @@
-import { getDb, saveDb } from '../database.js';
+import { getPool } from '../database.js';
 import type { TodoPriorityRow } from '../../types/index.js';
 
-/** Helper: run a SELECT and return all matching rows. */
-function queryAll(sql: string, params: unknown[] = []): TodoPriorityRow[] {
-  const db = getDb();
-  const stmt = db.prepare(sql);
-  stmt.bind(params as (string | number | null)[]);
-  const rows: TodoPriorityRow[] = [];
-  while (stmt.step()) {
-    rows.push(stmt.getAsObject() as unknown as TodoPriorityRow);
-  }
-  stmt.free();
-  return rows;
-}
-
-export function findAllByUserId(userId: string): TodoPriorityRow[] {
-  return queryAll(
-    'SELECT * FROM todo_priorities WHERE userId = ? ORDER BY prioritySort',
+export async function findAllByUserId(userId: string): Promise<TodoPriorityRow[]> {
+  const { rows } = await getPool().query(
+    'SELECT * FROM todo_priorities WHERE "userId" = $1 ORDER BY "prioritySort"',
     [userId],
   );
+  return rows as TodoPriorityRow[];
 }
 
-export function findById(
+export async function findById(
   id: string,
   userId: string,
-): TodoPriorityRow | undefined {
-  const db = getDb();
-  const stmt = db.prepare(
-    'SELECT * FROM todo_priorities WHERE id = ? AND userId = ?',
+): Promise<TodoPriorityRow | undefined> {
+  const { rows } = await getPool().query(
+    'SELECT * FROM todo_priorities WHERE id = $1 AND "userId" = $2',
+    [id, userId],
   );
-  stmt.bind([id, userId]);
-  if (stmt.step()) {
-    const row = stmt.getAsObject() as unknown as TodoPriorityRow;
-    stmt.free();
-    return row;
-  }
-  stmt.free();
-  return undefined;
+  return rows[0] as TodoPriorityRow | undefined;
 }
 
-export function create(p: {
+export async function create(p: {
   id: string;
   userId: string;
   priorityName: string;
   prioritySort: number;
   syncDt: string;
   tag: string;
-}): void {
-  const db = getDb();
-  db.run(
-    `INSERT INTO todo_priorities (id, userId, priorityName, prioritySort, syncDt, tag)
-     VALUES (?, ?, ?, ?, ?, ?)`,
+}): Promise<void> {
+  await getPool().query(
+    `INSERT INTO todo_priorities (id, "userId", "priorityName", "prioritySort", "syncDt", tag)
+     VALUES ($1, $2, $3, $4, $5, $6)`,
     [p.id, p.userId, p.priorityName, p.prioritySort, p.syncDt, p.tag],
   );
-  saveDb();
 }
 
-export function update(
+export async function update(
   id: string,
   userId: string,
   data: {
@@ -65,23 +44,22 @@ export function update(
     syncDt: string;
     tag: string;
   },
-): void {
-  const db = getDb();
-  db.run(
+): Promise<void> {
+  await getPool().query(
     `UPDATE todo_priorities
-        SET priorityName = ?, prioritySort = ?, syncDt = ?, tag = ?
-      WHERE id = ? AND userId = ?`,
+        SET "priorityName" = $1, "prioritySort" = $2, "syncDt" = $3, tag = $4
+      WHERE id = $5 AND "userId" = $6`,
     [data.priorityName, data.prioritySort, data.syncDt, data.tag, id, userId],
   );
-  saveDb();
 }
 
-export function remove(id: string, userId: string): boolean {
-  const exists = findById(id, userId);
-  if (!exists) return false;
+export async function remove(id: string, userId: string): Promise<boolean> {
+  const existing = await findById(id, userId);
+  if (!existing) return false;
 
-  const db = getDb();
-  db.run('DELETE FROM todo_priorities WHERE id = ? AND userId = ?', [id, userId]);
-  saveDb();
+  await getPool().query(
+    'DELETE FROM todo_priorities WHERE id = $1 AND "userId" = $2',
+    [id, userId],
+  );
   return true;
 }

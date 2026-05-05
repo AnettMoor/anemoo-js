@@ -1,49 +1,36 @@
-import { getDb, saveDb } from '../database.js';
+import { getPool } from '../database.js';
 import type { RefreshTokenRow } from '../../types/index.js';
 
-export function createRefreshToken(rt: {
+export async function createRefreshToken(rt: {
   id: string;
   userId: string;
   token: string;
   expiresAt: string;
-}): void {
-  const db = getDb();
-  db.run(
-    `INSERT INTO refresh_tokens (id, userId, token, expiresAt)
-     VALUES (?, ?, ?, ?)`,
+}): Promise<void> {
+  await getPool().query(
+    `INSERT INTO refresh_tokens (id, "userId", token, "expiresAt")
+     VALUES ($1, $2, $3, $4)`,
     [rt.id, rt.userId, rt.token, rt.expiresAt],
   );
-  saveDb();
 }
 
-export function findRefreshToken(token: string): RefreshTokenRow | undefined {
-  const db = getDb();
-  const stmt = db.prepare('SELECT * FROM refresh_tokens WHERE token = ?');
-  stmt.bind([token]);
-  if (stmt.step()) {
-    const row = stmt.getAsObject() as unknown as RefreshTokenRow;
-    stmt.free();
-    return row;
-  }
-  stmt.free();
-  return undefined;
+export async function findRefreshToken(token: string): Promise<RefreshTokenRow | undefined> {
+  const { rows } = await getPool().query(
+    'SELECT * FROM refresh_tokens WHERE token = $1',
+    [token],
+  );
+  return rows[0] as RefreshTokenRow | undefined;
 }
 
-export function deleteRefreshToken(token: string): void {
-  const db = getDb();
-  db.run('DELETE FROM refresh_tokens WHERE token = ?', [token]);
-  saveDb();
+export async function deleteRefreshToken(token: string): Promise<void> {
+  await getPool().query('DELETE FROM refresh_tokens WHERE token = $1', [token]);
 }
 
-export function deleteRefreshTokensByUserId(userId: string): void {
-  const db = getDb();
-  db.run('DELETE FROM refresh_tokens WHERE userId = ?', [userId]);
-  saveDb();
+export async function deleteRefreshTokensByUserId(userId: string): Promise<void> {
+  await getPool().query('DELETE FROM refresh_tokens WHERE "userId" = $1', [userId]);
 }
 
 /** Remove expired refresh tokens (housekeeping). */
-export function purgeExpiredTokens(): void {
-  const db = getDb();
-  db.run("DELETE FROM refresh_tokens WHERE expiresAt < datetime('now')");
-  saveDb();
+export async function purgeExpiredTokens(): Promise<void> {
+  await getPool().query('DELETE FROM refresh_tokens WHERE "expiresAt" < NOW()');
 }

@@ -1,62 +1,41 @@
-import { getDb, saveDb } from '../database.js';
+import { getPool } from '../database.js';
 import type { TodoCategoryRow } from '../../types/index.js';
 
-/** Helper: run a SELECT and return all matching rows. */
-function queryAll(sql: string, params: unknown[] = []): TodoCategoryRow[] {
-  const db = getDb();
-  const stmt = db.prepare(sql);
-  stmt.bind(params as (string | number | null)[]);
-  const rows: TodoCategoryRow[] = [];
-  while (stmt.step()) {
-    rows.push(stmt.getAsObject() as unknown as TodoCategoryRow);
-  }
-  stmt.free();
-  return rows;
-}
-
-export function findAllByUserId(userId: string): TodoCategoryRow[] {
-  return queryAll(
-    'SELECT * FROM todo_categories WHERE userId = ? ORDER BY categorySort',
+export async function findAllByUserId(userId: string): Promise<TodoCategoryRow[]> {
+  const { rows } = await getPool().query(
+    'SELECT * FROM todo_categories WHERE "userId" = $1 ORDER BY "categorySort"',
     [userId],
   );
+  return rows as TodoCategoryRow[];
 }
 
-export function findById(
+export async function findById(
   id: string,
   userId: string,
-): TodoCategoryRow | undefined {
-  const db = getDb();
-  const stmt = db.prepare(
-    'SELECT * FROM todo_categories WHERE id = ? AND userId = ?',
+): Promise<TodoCategoryRow | undefined> {
+  const { rows } = await getPool().query(
+    'SELECT * FROM todo_categories WHERE id = $1 AND "userId" = $2',
+    [id, userId],
   );
-  stmt.bind([id, userId]);
-  if (stmt.step()) {
-    const row = stmt.getAsObject() as unknown as TodoCategoryRow;
-    stmt.free();
-    return row;
-  }
-  stmt.free();
-  return undefined;
+  return rows[0] as TodoCategoryRow | undefined;
 }
 
-export function create(cat: {
+export async function create(cat: {
   id: string;
   userId: string;
   categoryName: string;
   categorySort: number;
   syncDt: string;
   tag: string;
-}): void {
-  const db = getDb();
-  db.run(
-    `INSERT INTO todo_categories (id, userId, categoryName, categorySort, syncDt, tag)
-     VALUES (?, ?, ?, ?, ?, ?)`,
+}): Promise<void> {
+  await getPool().query(
+    `INSERT INTO todo_categories (id, "userId", "categoryName", "categorySort", "syncDt", tag)
+     VALUES ($1, $2, $3, $4, $5, $6)`,
     [cat.id, cat.userId, cat.categoryName, cat.categorySort, cat.syncDt, cat.tag],
   );
-  saveDb();
 }
 
-export function update(
+export async function update(
   id: string,
   userId: string,
   data: {
@@ -65,23 +44,22 @@ export function update(
     syncDt: string;
     tag: string;
   },
-): void {
-  const db = getDb();
-  db.run(
+): Promise<void> {
+  await getPool().query(
     `UPDATE todo_categories
-        SET categoryName = ?, categorySort = ?, syncDt = ?, tag = ?
-      WHERE id = ? AND userId = ?`,
+        SET "categoryName" = $1, "categorySort" = $2, "syncDt" = $3, tag = $4
+      WHERE id = $5 AND "userId" = $6`,
     [data.categoryName, data.categorySort, data.syncDt, data.tag, id, userId],
   );
-  saveDb();
 }
 
-export function remove(id: string, userId: string): boolean {
-  const exists = findById(id, userId);
-  if (!exists) return false;
+export async function remove(id: string, userId: string): Promise<boolean> {
+  const existing = await findById(id, userId);
+  if (!existing) return false;
 
-  const db = getDb();
-  db.run('DELETE FROM todo_categories WHERE id = ? AND userId = ?', [id, userId]);
-  saveDb();
+  await getPool().query(
+    'DELETE FROM todo_categories WHERE id = $1 AND "userId" = $2',
+    [id, userId],
+  );
   return true;
 }

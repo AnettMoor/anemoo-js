@@ -1,84 +1,67 @@
-import { getDb, saveDb } from '../database.js';
+import { getPool } from '../database.js';
 import type { ListItemRow } from '../../types/index.js';
 
-/** Helper: run a SELECT and return all matching rows. */
-function queryAll(sql: string, params: unknown[] = []): ListItemRow[] {
-  const db = getDb();
-  const stmt = db.prepare(sql);
-  stmt.bind(params as (string | number | null)[]);
-  const rows: ListItemRow[] = [];
-  while (stmt.step()) {
-    rows.push(stmt.getAsObject() as unknown as ListItemRow);
-  }
-  stmt.free();
-  return rows;
-}
-
-export function findAllByApiKey(
+export async function findAllByApiKey(
   apiKey: string,
   completed?: boolean,
-): ListItemRow[] {
+): Promise<ListItemRow[]> {
   if (completed === undefined) {
-    return queryAll('SELECT * FROM list_items WHERE apiKey = ?', [apiKey]);
+    const { rows } = await getPool().query(
+      'SELECT * FROM list_items WHERE "apiKey" = $1',
+      [apiKey],
+    );
+    return rows as ListItemRow[];
   }
-  return queryAll(
-    'SELECT * FROM list_items WHERE apiKey = ? AND completed = ?',
-    [apiKey, completed ? 1 : 0],
+  const { rows } = await getPool().query(
+    'SELECT * FROM list_items WHERE "apiKey" = $1 AND completed = $2',
+    [apiKey, completed],
   );
+  return rows as ListItemRow[];
 }
 
-export function findById(
+export async function findById(
   id: string,
   apiKey: string,
-): ListItemRow | undefined {
-  const db = getDb();
-  const stmt = db.prepare('SELECT * FROM list_items WHERE id = ? AND apiKey = ?');
-  stmt.bind([id, apiKey]);
-  if (stmt.step()) {
-    const row = stmt.getAsObject() as unknown as ListItemRow;
-    stmt.free();
-    return row;
-  }
-  stmt.free();
-  return undefined;
+): Promise<ListItemRow | undefined> {
+  const { rows } = await getPool().query(
+    'SELECT * FROM list_items WHERE id = $1 AND "apiKey" = $2',
+    [id, apiKey],
+  );
+  return rows[0] as ListItemRow | undefined;
 }
 
-export function create(item: {
+export async function create(item: {
   id: string;
   apiKey: string;
   description: string;
-  completed: number;
-}): void {
-  const db = getDb();
-  db.run(
-    `INSERT INTO list_items (id, apiKey, description, completed)
-     VALUES (?, ?, ?, ?)`,
+  completed: boolean;
+}): Promise<void> {
+  await getPool().query(
+    `INSERT INTO list_items (id, "apiKey", description, completed)
+     VALUES ($1, $2, $3, $4)`,
     [item.id, item.apiKey, item.description, item.completed],
   );
-  saveDb();
 }
 
-export function update(
+export async function update(
   id: string,
   apiKey: string,
-  data: { description: string; completed: number },
-): void {
-  const db = getDb();
-  db.run(
-    `UPDATE list_items SET description = ?, completed = ?
-     WHERE id = ? AND apiKey = ?`,
+  data: { description: string; completed: boolean },
+): Promise<void> {
+  await getPool().query(
+    `UPDATE list_items SET description = $1, completed = $2
+     WHERE id = $3 AND "apiKey" = $4`,
     [data.description, data.completed, id, apiKey],
   );
-  saveDb();
 }
 
-export function remove(id: string, apiKey: string): boolean {
-  const db = getDb();
-  // Check if it exists first
-  const exists = findById(id, apiKey);
-  if (!exists) return false;
+export async function remove(id: string, apiKey: string): Promise<boolean> {
+  const existing = await findById(id, apiKey);
+  if (!existing) return false;
 
-  db.run('DELETE FROM list_items WHERE id = ? AND apiKey = ?', [id, apiKey]);
-  saveDb();
+  await getPool().query(
+    'DELETE FROM list_items WHERE id = $1 AND "apiKey" = $2',
+    [id, apiKey],
+  );
   return true;
 }

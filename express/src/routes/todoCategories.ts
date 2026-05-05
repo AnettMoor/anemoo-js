@@ -23,14 +23,14 @@ function toResponse(row: TodoCategoryRow): TodoCategoryResponse {
 }
 
 // ------------------------------------------------------------------ GET all
-router.get('/', (req, res) => {
-  const rows = catRepo.findAllByUserId(req.userId!);
+router.get('/', async (req, res) => {
+  const rows = await catRepo.findAllByUserId(req.userId!);
   res.json(rows.map(toResponse));
 });
 
 // ------------------------------------------------------------------ GET :id
-router.get('/:id', validateIdParam, (req, res) => {
-  const row = catRepo.findById(req.params.id as string, req.userId!);
+router.get('/:id', validateIdParam, async (req, res) => {
+  const row = await catRepo.findById(req.params.id as string, req.userId!);
   if (!row) {
     res.status(404).json({ messages: ['Category not found.'] });
     return;
@@ -44,7 +44,7 @@ router.post(
   validateBody([
     { field: 'categoryName', required: true, type: 'string' },
   ]),
-  (req, res) => {
+  async (req, res) => {
     const body = req.body as {
       id?: string;
       categoryName: string;
@@ -55,7 +55,7 @@ router.post(
     const now = new Date().toISOString();
     const id = body.id ?? uuidv4();
 
-    catRepo.create({
+    await catRepo.create({
       id,
       userId: req.userId!,
       categoryName: body.categoryName,
@@ -84,10 +84,17 @@ router.put(
     { field: 'categoryName', required: true, type: 'string' },
     { field: 'categorySort', required: true, type: 'number' },
     { field: 'syncDt', required: true, type: 'string' },
+    { field: 'tag', required: true, type: 'string' },
   ]),
-  (req, res) => {
+  async (req, res) => {
     const id = req.params.id as string;
-    const existing = catRepo.findById(id, req.userId!);
+
+    if (req.body.id !== id) {
+      res.status(400).json({ messages: ['URL id and body id must match.'] });
+      return;
+    }
+
+    const existing = await catRepo.findById(id, req.userId!);
     if (!existing) {
       res.status(404).json({ messages: ['Category not found.'] });
       return;
@@ -97,15 +104,15 @@ router.put(
       categoryName: string;
       categorySort: number;
       syncDt: string;
-      tag?: string;
+      tag: string;
     };
 
     const now = new Date().toISOString();
-    catRepo.update(id, req.userId!, {
+    await catRepo.update(id, req.userId!, {
       categoryName: body.categoryName,
       categorySort: body.categorySort,
       syncDt: now,
-      tag: body.tag ?? existing.tag,
+      tag: body.tag,
     });
 
     res.json({
@@ -114,14 +121,14 @@ router.put(
       categoryName: body.categoryName,
       categorySort: body.categorySort,
       syncDt: now,
-      tag: body.tag ?? existing.tag,
+      tag: body.tag,
     });
   },
 );
 
 // ------------------------------------------------------------------ DELETE :id
-router.delete('/:id', validateIdParam, (req, res) => {
-  const deleted = catRepo.remove(req.params.id as string, req.userId!);
+router.delete('/:id', validateIdParam, async (req, res) => {
+  const deleted = await catRepo.remove(req.params.id as string, req.userId!);
   if (!deleted) {
     res.status(404).json({ messages: ['Category not found.'] });
     return;

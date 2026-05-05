@@ -23,14 +23,14 @@ function toResponse(row: TodoPriorityRow): TodoPriorityResponse {
 }
 
 // ------------------------------------------------------------------ GET all
-router.get('/', (req, res) => {
-  const rows = prioRepo.findAllByUserId(req.userId!);
+router.get('/', async (req, res) => {
+  const rows = await prioRepo.findAllByUserId(req.userId!);
   res.json(rows.map(toResponse));
 });
 
 // ------------------------------------------------------------------ GET :id
-router.get('/:id', validateIdParam, (req, res) => {
-  const row = prioRepo.findById(req.params.id as string, req.userId!);
+router.get('/:id', validateIdParam, async (req, res) => {
+  const row = await prioRepo.findById(req.params.id as string, req.userId!);
   if (!row) {
     res.status(404).json({ messages: ['Priority not found.'] });
     return;
@@ -44,7 +44,7 @@ router.post(
   validateBody([
     { field: 'priorityName', required: true, type: 'string' },
   ]),
-  (req, res) => {
+  async (req, res) => {
     const body = req.body as {
       id?: string;
       priorityName: string;
@@ -55,7 +55,7 @@ router.post(
     const now = new Date().toISOString();
     const id = body.id ?? uuidv4();
 
-    prioRepo.create({
+    await prioRepo.create({
       id,
       userId: req.userId!,
       priorityName: body.priorityName,
@@ -84,10 +84,17 @@ router.put(
     { field: 'priorityName', required: true, type: 'string' },
     { field: 'prioritySort', required: true, type: 'number' },
     { field: 'syncDt', required: true, type: 'string' },
+    { field: 'tag', required: true, type: 'string' },
   ]),
-  (req, res) => {
+  async (req, res) => {
     const id = req.params.id as string;
-    const existing = prioRepo.findById(id, req.userId!);
+
+    if (req.body.id !== id) {
+      res.status(400).json({ messages: ['URL id and body id must match.'] });
+      return;
+    }
+
+    const existing = await prioRepo.findById(id, req.userId!);
     if (!existing) {
       res.status(404).json({ messages: ['Priority not found.'] });
       return;
@@ -97,15 +104,15 @@ router.put(
       priorityName: string;
       prioritySort: number;
       syncDt: string;
-      tag?: string;
+      tag: string;
     };
 
     const now = new Date().toISOString();
-    prioRepo.update(id, req.userId!, {
+    await prioRepo.update(id, req.userId!, {
       priorityName: body.priorityName,
       prioritySort: body.prioritySort,
       syncDt: now,
-      tag: body.tag ?? existing.tag,
+      tag: body.tag,
     });
 
     res.json({
@@ -114,14 +121,14 @@ router.put(
       priorityName: body.priorityName,
       prioritySort: body.prioritySort,
       syncDt: now,
-      tag: body.tag ?? existing.tag,
+      tag: body.tag,
     });
   },
 );
 
 // ------------------------------------------------------------------ DELETE :id
-router.delete('/:id', validateIdParam, (req, res) => {
-  const deleted = prioRepo.remove(req.params.id as string, req.userId!);
+router.delete('/:id', validateIdParam, async (req, res) => {
+  const deleted = await prioRepo.remove(req.params.id as string, req.userId!);
   if (!deleted) {
     res.status(404).json({ messages: ['Priority not found.'] });
     return;

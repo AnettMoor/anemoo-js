@@ -6,12 +6,12 @@ import type { ListItemRow, ListItemResponse } from '../types/index.js';
 
 const router = Router();
 
-/** Convert DB row → API response (boolean instead of 0/1). */
+/** Convert DB row → API response. PG returns native booleans. */
 function toResponse(row: ListItemRow): ListItemResponse {
   return {
     id: row.id,
     description: row.description,
-    completed: row.completed === 1,
+    completed: row.completed,
   };
 }
 
@@ -30,7 +30,7 @@ function requireApiKey(
 }
 
 // ------------------------------------------------------------------ GET all
-router.get('/', requireApiKey, (req, res) => {
+router.get('/', requireApiKey, async (req, res) => {
   const apiKey = req.query.apiKey as string;
   const completedParam = req.query.completed;
 
@@ -38,16 +38,16 @@ router.get('/', requireApiKey, (req, res) => {
   if (completedParam === 'true') completed = true;
   else if (completedParam === 'false') completed = false;
 
-  const rows = listItemRepo.findAllByApiKey(apiKey, completed);
+  const rows = await listItemRepo.findAllByApiKey(apiKey, completed);
   res.json(rows.map(toResponse));
 });
 
 // ------------------------------------------------------------------ GET :id
-router.get('/:id', requireApiKey, validateIdParam, (req, res) => {
+router.get('/:id', requireApiKey, validateIdParam, async (req, res) => {
   const apiKey = req.query.apiKey as string;
   const id = req.params.id as string;
 
-  const row = listItemRepo.findById(id, apiKey);
+  const row = await listItemRepo.findById(id, apiKey);
   if (!row) {
     res.status(404).json({ messages: ['Item not found.'] });
     return;
@@ -63,7 +63,7 @@ router.post(
   validateBody([
     { field: 'description', required: true, type: 'string' },
   ]),
-  (req, res) => {
+  async (req, res) => {
     const apiKey = req.query.apiKey as string;
     const { description, completed } = req.body as {
       description: string;
@@ -71,11 +71,11 @@ router.post(
     };
 
     const id = uuidv4();
-    listItemRepo.create({
+    await listItemRepo.create({
       id,
       apiKey,
       description,
-      completed: completed ? 1 : 0,
+      completed: completed ?? false,
     });
 
     res.status(201).json({
@@ -96,11 +96,16 @@ router.put(
     { field: 'description', required: true, type: 'string' },
     { field: 'completed', required: true, type: 'boolean' },
   ]),
-  (req, res) => {
+  async (req, res) => {
     const apiKey = req.query.apiKey as string;
     const id = req.params.id as string;
 
-    const existing = listItemRepo.findById(id, apiKey);
+    if (req.body.id !== id) {
+      res.status(400).json({ messages: ['URL id and body id must match.'] });
+      return;
+    }
+
+    const existing = await listItemRepo.findById(id, apiKey);
     if (!existing) {
       res.status(404).json({ messages: ['Item not found.'] });
       return;
@@ -111,9 +116,9 @@ router.put(
       completed: boolean;
     };
 
-    listItemRepo.update(id, apiKey, {
+    await listItemRepo.update(id, apiKey, {
       description,
-      completed: completed ? 1 : 0,
+      completed,
     });
 
     res.json({ id, description, completed });
@@ -121,11 +126,11 @@ router.put(
 );
 
 // ------------------------------------------------------------------ DELETE :id
-router.delete('/:id', requireApiKey, validateIdParam, (req, res) => {
+router.delete('/:id', requireApiKey, validateIdParam, async (req, res) => {
   const apiKey = req.query.apiKey as string;
   const id = req.params.id as string;
 
-  const deleted = listItemRepo.remove(id, apiKey);
+  const deleted = await listItemRepo.remove(id, apiKey);
   if (!deleted) {
     res.status(404).json({ messages: ['Item not found.'] });
     return;

@@ -42,7 +42,7 @@ export interface JwtPayload {
 }
 
 // ============================================================
-// Database row types  (SQLite stores booleans as 0/1)
+// Database row types  (PostgreSQL returns native booleans)
 // ============================================================
 
 export interface UserRow {
@@ -66,7 +66,7 @@ export interface ListItemRow {
   id: string;
   apiKey: string;
   description: string;
-  completed: number; // 0 | 1
+  completed: boolean;
 }
 
 export interface TodoCategoryRow {
@@ -94,8 +94,8 @@ export interface TodoTaskRow {
   taskSort: number;
   createdDt: string;
   dueDt: string | null;
-  isCompleted: number; // 0 | 1
-  isArchived: number;  // 0 | 1
+  isCompleted: boolean;
+  isArchived: boolean;
   todoCategoryId: string | null;
   todoPriorityId: string | null;
   syncDt: string;

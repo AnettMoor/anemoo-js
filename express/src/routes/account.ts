@@ -7,11 +7,14 @@ import {
   getRefreshTokenExpiry,
   decodeTokenUnsafe,
 } from '../auth/jwt.js';
+import { requireAuth } from '../middleware/auth.js';
 import { validateBody } from '../middleware/validate.js';
 import * as userRepo from '../db/repositories/userRepository.js';
 import * as rtRepo from '../db/repositories/refreshTokenRepository.js';
 
 const router = Router();
+
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 // ------------------------------------------------------------------ Register
 router.post(
@@ -29,6 +32,12 @@ router.post(
       firstName: string;
       lastName: string;
     };
+
+    // Email format validation
+    if (!EMAIL_RE.test(email)) {
+      res.status(400).json({ messages: ['Invalid email format.'] });
+      return;
+    }
 
     // Password validation: minimum 6 characters, at least one uppercase,
     // one lowercase, one digit, one special character
@@ -68,7 +77,7 @@ router.post(
     }
 
     // Check if email already taken
-    const existing = userRepo.findUserByEmail(email);
+    const existing = await userRepo.findUserByEmail(email);
     if (existing) {
       res.status(400).json({ messages: ['Email already registered.'] });
       return;
@@ -76,7 +85,7 @@ router.post(
 
     const passwordHash = await hashPassword(password);
     const userId = uuidv4();
-    userRepo.createUser({
+    await userRepo.createUser({
       id: userId,
       email,
       passwordHash,
@@ -93,7 +102,7 @@ router.post(
     });
 
     const refreshToken = generateRefreshToken();
-    rtRepo.createRefreshToken({
+    await rtRepo.createRefreshToken({
       id: uuidv4(),
       userId,
       token: refreshToken,
@@ -122,7 +131,7 @@ router.post(
       password: string;
     };
 
-    const user = userRepo.findUserByEmail(email);
+    const user = await userRepo.findUserByEmail(email);
     if (!user) {
       res.status(401).json({ messages: ['User/Password problem!'] });
       return;
@@ -143,7 +152,7 @@ router.post(
     });
 
     const refreshToken = generateRefreshToken();
-    rtRepo.createRefreshToken({
+    await rtRepo.createRefreshToken({
       id: uuidv4(),
       userId: user.id,
       token: refreshToken,
@@ -180,7 +189,7 @@ router.post(
     }
 
     // Look up refresh token in DB
-    const storedRt = rtRepo.findRefreshToken(refreshToken);
+    const storedRt = await rtRepo.findRefreshToken(refreshToken);
     if (!storedRt || storedRt.userId !== payload.userId) {
       res.status(401).json({ messages: ['Invalid refresh token.'] });
       return;
@@ -188,16 +197,16 @@ router.post(
 
     // Check expiry
     if (new Date(storedRt.expiresAt) < new Date()) {
-      rtRepo.deleteRefreshToken(refreshToken);
+      await rtRepo.deleteRefreshToken(refreshToken);
       res.status(401).json({ messages: ['Refresh token expired.'] });
       return;
     }
 
     // Delete old refresh token
-    rtRepo.deleteRefreshToken(refreshToken);
+    await rtRepo.deleteRefreshToken(refreshToken);
 
     // Re-read user to get latest name etc.
-    const user = userRepo.findUserById(payload.userId);
+    const user = await userRepo.findUserById(payload.userId);
     if (!user) {
       res.status(401).json({ messages: ['User not found.'] });
       return;
@@ -212,7 +221,7 @@ router.post(
     });
 
     const newRefreshToken = generateRefreshToken();
-    rtRepo.createRefreshToken({
+    await rtRepo.createRefreshToken({
       id: uuidv4(),
       userId: user.id,
       token: newRefreshToken,
@@ -229,11 +238,11 @@ router.post(
 );
 
 // ------------------------------------------------------------------ Logout
-router.post('/Logout', async (req, res) => {
+router.post('/Logout', requireAuth, async (req, res) => {
   const { refreshToken } = req.body as { refreshToken?: string };
 
   if (refreshToken) {
-    rtRepo.deleteRefreshToken(refreshToken);
+    await rtRepo.deleteRefreshToken(refreshToken);
   }
 
   res.status(200).json({ messages: ['Logged out successfully.'] });

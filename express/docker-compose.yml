@@ -1,4 +1,21 @@
 services:
+  # ── PostgreSQL database ──
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: todo_app
+    volumes:
+      - pg-data:/var/lib/postgresql/data
+    ports:
+      - "5432:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+
   # ── Express API (port 89) — single database for both frontends ──
   express-api:
     build:
@@ -6,14 +23,15 @@ services:
       dockerfile: Dockerfile
     ports:
       - "89:89"
-    volumes:
-      - app-data:/app/data
     environment:
-      - PORT=89
-      - JWT_SECRET=${JWT_SECRET:-change-me-to-a-random-secret-at-least-32-chars}
-      - JWT_EXPIRES_IN=${JWT_EXPIRES_IN:-15m}
-      - REFRESH_TOKEN_EXPIRES_IN_DAYS=${REFRESH_TOKEN_EXPIRES_IN_DAYS:-7}
-      - DB_PATH=/app/data/app.db
+      PORT: 89
+      DATABASE_URL: postgresql://postgres:postgres@postgres:5432/todo_app
+      JWT_SECRET: ${JWT_SECRET:-change-me-to-a-random-secret-at-least-32-chars}
+      JWT_EXPIRES_IN: ${JWT_EXPIRES_IN:-15m}
+      REFRESH_TOKEN_EXPIRES_IN_DAYS: ${REFRESH_TOKEN_EXPIRES_IN_DAYS:-7}
+    depends_on:
+      postgres:
+        condition: service_healthy
     restart: unless-stopped
 
   # ── Vue frontend (port 90) — nginx proxies /api → express-api:89 ──
@@ -41,4 +59,4 @@ services:
     restart: unless-stopped
 
 volumes:
-  app-data:
+  pg-data:

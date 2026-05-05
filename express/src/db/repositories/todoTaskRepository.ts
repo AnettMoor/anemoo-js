@@ -1,63 +1,43 @@
-import { getDb, saveDb } from '../database.js';
+import { getPool } from '../database.js';
 import type { TodoTaskRow } from '../../types/index.js';
 
-/** Helper: run a SELECT and return all matching rows. */
-function queryAll(sql: string, params: unknown[] = []): TodoTaskRow[] {
-  const db = getDb();
-  const stmt = db.prepare(sql);
-  stmt.bind(params as (string | number | null)[]);
-  const rows: TodoTaskRow[] = [];
-  while (stmt.step()) {
-    rows.push(stmt.getAsObject() as unknown as TodoTaskRow);
-  }
-  stmt.free();
-  return rows;
-}
-
-export function findAllByUserId(userId: string): TodoTaskRow[] {
-  return queryAll(
-    'SELECT * FROM todo_tasks WHERE userId = ? ORDER BY taskSort',
+export async function findAllByUserId(userId: string): Promise<TodoTaskRow[]> {
+  const { rows } = await getPool().query(
+    'SELECT * FROM todo_tasks WHERE "userId" = $1 ORDER BY "taskSort"',
     [userId],
   );
+  return rows as TodoTaskRow[];
 }
 
-export function findById(
+export async function findById(
   id: string,
   userId: string,
-): TodoTaskRow | undefined {
-  const db = getDb();
-  const stmt = db.prepare(
-    'SELECT * FROM todo_tasks WHERE id = ? AND userId = ?',
+): Promise<TodoTaskRow | undefined> {
+  const { rows } = await getPool().query(
+    'SELECT * FROM todo_tasks WHERE id = $1 AND "userId" = $2',
+    [id, userId],
   );
-  stmt.bind([id, userId]);
-  if (stmt.step()) {
-    const row = stmt.getAsObject() as unknown as TodoTaskRow;
-    stmt.free();
-    return row;
-  }
-  stmt.free();
-  return undefined;
+  return rows[0] as TodoTaskRow | undefined;
 }
 
-export function create(t: {
+export async function create(t: {
   id: string;
   userId: string;
   taskName: string;
   taskSort: number;
   createdDt: string;
   dueDt: string | null;
-  isCompleted: number;
-  isArchived: number;
+  isCompleted: boolean;
+  isArchived: boolean;
   todoCategoryId: string | null;
   todoPriorityId: string | null;
   syncDt: string;
-}): void {
-  const db = getDb();
-  db.run(
+}): Promise<void> {
+  await getPool().query(
     `INSERT INTO todo_tasks
-       (id, userId, taskName, taskSort, createdDt, dueDt,
-        isCompleted, isArchived, todoCategoryId, todoPriorityId, syncDt)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+       (id, "userId", "taskName", "taskSort", "createdDt", "dueDt",
+        "isCompleted", "isArchived", "todoCategoryId", "todoPriorityId", "syncDt")
+     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)`,
     [
       t.id,
       t.userId,
@@ -72,10 +52,9 @@ export function create(t: {
       t.syncDt,
     ],
   );
-  saveDb();
 }
 
-export function update(
+export async function update(
   id: string,
   userId: string,
   data: {
@@ -83,20 +62,19 @@ export function update(
     taskSort: number;
     createdDt: string;
     dueDt: string | null;
-    isCompleted: number;
-    isArchived: number;
+    isCompleted: boolean;
+    isArchived: boolean;
     todoCategoryId: string | null;
     todoPriorityId: string | null;
     syncDt: string;
   },
-): void {
-  const db = getDb();
-  db.run(
+): Promise<void> {
+  await getPool().query(
     `UPDATE todo_tasks
-        SET taskName = ?, taskSort = ?, createdDt = ?, dueDt = ?,
-            isCompleted = ?, isArchived = ?, todoCategoryId = ?,
-            todoPriorityId = ?, syncDt = ?
-      WHERE id = ? AND userId = ?`,
+        SET "taskName" = $1, "taskSort" = $2, "createdDt" = $3, "dueDt" = $4,
+            "isCompleted" = $5, "isArchived" = $6, "todoCategoryId" = $7,
+            "todoPriorityId" = $8, "syncDt" = $9
+      WHERE id = $10 AND "userId" = $11`,
     [
       data.taskName,
       data.taskSort,
@@ -111,15 +89,15 @@ export function update(
       userId,
     ],
   );
-  saveDb();
 }
 
-export function remove(id: string, userId: string): boolean {
-  const exists = findById(id, userId);
-  if (!exists) return false;
+export async function remove(id: string, userId: string): Promise<boolean> {
+  const existing = await findById(id, userId);
+  if (!existing) return false;
 
-  const db = getDb();
-  db.run('DELETE FROM todo_tasks WHERE id = ? AND userId = ?', [id, userId]);
-  saveDb();
+  await getPool().query(
+    'DELETE FROM todo_tasks WHERE id = $1 AND "userId" = $2',
+    [id, userId],
+  );
   return true;
 }

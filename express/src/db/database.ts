@@ -1,62 +1,42 @@
-import initSqlJs, { type Database } from 'sql.js';
+import pg from 'pg';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
-let db: Database;
+let pool: pg.Pool;
 
 /**
- * Initialise SQLite (sql.js / WASM).
- * Must be called once at startup (async) before any repository is used.
+ * Initialise PostgreSQL connection pool and run schema.
+ * Must be called once at startup before any repository is used.
  */
 export async function initDb(): Promise<void> {
-  if (db) return;
+  if (pool) return;
 
-  const dbPath = process.env.DB_PATH ?? './data/app.db';
-  const dir = path.dirname(dbPath);
-  if (!fs.existsSync(dir)) {
-    fs.mkdirSync(dir, { recursive: true });
-  }
+  pool = new pg.Pool({
+    connectionString: process.env.DATABASE_URL,
+  });
 
-  const SQL = await initSqlJs();
-
-  // Load existing database file if it exists
-  if (fs.existsSync(dbPath)) {
-    const buffer = fs.readFileSync(dbPath);
-    db = new SQL.Database(buffer);
-  } else {
-    db = new SQL.Database();
-  }
-
-  // Enable foreign keys
-  db.run('PRAGMA foreign_keys = ON');
-
-  // Run schema
+  // Run schema to ensure tables exist
   const schema = fs.readFileSync(path.join(__dirname, 'schema.sql'), 'utf-8');
-  db.run(schema);
-
-  // Persist to disk
-  saveDb();
+  await pool.query(schema);
 }
 
 /**
- * Return the singleton database instance.
+ * Return the singleton Pool instance.
  * Throws if initDb() has not been called.
  */
-export function getDb(): Database {
-  if (!db) throw new Error('Database not initialised. Call initDb() first.');
-  return db;
+export function getPool(): pg.Pool {
+  if (!pool) throw new Error('Database not initialised. Call initDb() first.');
+  return pool;
 }
 
 /**
- * Write the current in-memory database to disk.
- * Call this after every write operation to ensure persistence.
+ * Gracefully close the pool (for shutdown / test teardown).
  */
-export function saveDb(): void {
-  const dbPath = process.env.DB_PATH ?? './data/app.db';
-  const data = db.export();
-  const buffer = Buffer.from(data);
-  fs.writeFileSync(dbPath, buffer);
+export async function closeDb(): Promise<void> {
+  if (pool) {
+    await pool.end();
+  }
 }

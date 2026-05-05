@@ -1,44 +1,32 @@
-import { getDb, saveDb } from '../database.js';
+import { getPool } from '../database.js';
 import type { UserRow } from '../../types/index.js';
 
-export function findUserByEmail(email: string): UserRow | undefined {
-  const db = getDb();
-  const stmt = db.prepare('SELECT * FROM users WHERE email = ? COLLATE NOCASE');
-  stmt.bind([email]);
-  if (stmt.step()) {
-    const row = stmt.getAsObject() as unknown as UserRow;
-    stmt.free();
-    return row;
-  }
-  stmt.free();
-  return undefined;
+export async function findUserByEmail(email: string): Promise<UserRow | undefined> {
+  const { rows } = await getPool().query(
+    'SELECT * FROM users WHERE LOWER(email) = LOWER($1)',
+    [email],
+  );
+  return rows[0] as UserRow | undefined;
 }
 
-export function findUserById(id: string): UserRow | undefined {
-  const db = getDb();
-  const stmt = db.prepare('SELECT * FROM users WHERE id = ?');
-  stmt.bind([id]);
-  if (stmt.step()) {
-    const row = stmt.getAsObject() as unknown as UserRow;
-    stmt.free();
-    return row;
-  }
-  stmt.free();
-  return undefined;
+export async function findUserById(id: string): Promise<UserRow | undefined> {
+  const { rows } = await getPool().query(
+    'SELECT * FROM users WHERE id = $1',
+    [id],
+  );
+  return rows[0] as UserRow | undefined;
 }
 
-export function createUser(user: {
+export async function createUser(user: {
   id: string;
   email: string;
   passwordHash: string;
   firstName: string;
   lastName: string;
-}): void {
-  const db = getDb();
-  db.run(
-    `INSERT INTO users (id, email, passwordHash, firstName, lastName)
-     VALUES (?, ?, ?, ?, ?)`,
+}): Promise<void> {
+  await getPool().query(
+    `INSERT INTO users (id, email, "passwordHash", "firstName", "lastName")
+     VALUES ($1, $2, $3, $4, $5)`,
     [user.id, user.email, user.passwordHash, user.firstName, user.lastName],
   );
-  saveDb();
 }
