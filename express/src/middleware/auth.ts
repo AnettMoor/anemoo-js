@@ -1,7 +1,16 @@
+// src/middleware/authenticate.ts
 import { Request, Response, NextFunction } from 'express';
-import { verifyAccessToken } from '../auth/jwt.js';
+import { verifyAccessToken } from '../auth.js';
 
-// Lecture pattern: authenticate middleware
+// Extend Express Request type to include user
+declare global {
+  namespace Express {
+    interface Request {
+      user?: { userId: string; email: string };
+    }
+  }
+}
+
 export function authenticate(req: Request, res: Response, next: NextFunction): void {
   const header = req.headers.authorization;
 

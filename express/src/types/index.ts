@@ -132,14 +132,4 @@ export interface TodoPriorityResponse {
   tag: string;
 }
 
-// ============================================================
-// Express augmentation – attach user to Request (lecture pattern)
-// ============================================================
 
-declare global {
-  namespace Express {
-    interface Request {
-      user?: { userId: string; email: string };
-    }
-  }
-}
