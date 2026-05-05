@@ -27,8 +27,9 @@ ENV FRONTEND_DIR=./public
 COPY --from=express-build /app/package*.json ./
 RUN npm ci --omit=dev
 
-# Compiled Express JS
+# Compiled Express JS + non-TS assets (schema.sql)
 COPY --from=express-build /app/dist ./dist
+COPY --from=express-build /app/src/db/schema.sql ./dist/db/schema.sql
 
 # Vue static build output
 COPY --from=vue-build /app/dist ./public
