@@ -1,9 +1,11 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
-  output: 'standalone',
-  // API proxying is handled by the catch-all route handler at
-  // src/app/api/[...path]/route.ts instead of rewrites(), which can
-  // silently drop the request body for PUT/PATCH/DELETE to external hosts.
+  // Static export — Express serves the built files and the API on the same
+  // origin, so the Next.js API proxy route and middleware are not needed in
+  // production.  Client-side routing still works via the JS bundles.
+  output: 'export',
+  // Disable trailing-slash redirects so Express SPA fallback works cleanly
+  trailingSlash: false,
 };
 
 module.exports = nextConfig;

@@ -1,14 +1,36 @@
 services:
-  express:
+  # ── Vue + Express (port 90) ──────────────────────────────────────
+  vue-express:
     build:
       context: .
       dockerfile: Dockerfile
     ports:
-      - "89:89"
+      - "90:90"
     volumes:
-      - express-data:/app/data
+      - vue-data:/app/data
+      - ../Vue1/dist:/app/public-vue:ro
     environment:
-      - PORT=89
+      - PORT=90
+      - FRONTEND_DIR=/app/public-vue
+      - JWT_SECRET=${JWT_SECRET:-change-me-to-a-random-secret-at-least-32-chars}
+      - JWT_EXPIRES_IN=${JWT_EXPIRES_IN:-15m}
+      - REFRESH_TOKEN_EXPIRES_IN_DAYS=${REFRESH_TOKEN_EXPIRES_IN_DAYS:-7}
+      - DB_PATH=/app/data/app.db
+    restart: unless-stopped
+
+  # ── React + Express (port 91) ────────────────────────────────────
+  react-express:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    ports:
+      - "91:91"
+    volumes:
+      - react-data:/app/data
+      - ../React1/out:/app/public-react:ro
+    environment:
+      - PORT=91
+      - FRONTEND_DIR=/app/public-react
       - JWT_SECRET=${JWT_SECRET:-change-me-to-a-random-secret-at-least-32-chars}
       - JWT_EXPIRES_IN=${JWT_EXPIRES_IN:-15m}
       - REFRESH_TOKEN_EXPIRES_IN_DAYS=${REFRESH_TOKEN_EXPIRES_IN_DAYS:-7}
@@ -16,4 +38,5 @@ services:
     restart: unless-stopped
 
 volumes:
-  express-data:
+  vue-data:
+  react-data:
