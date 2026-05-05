@@ -113,6 +113,7 @@ export interface ListItemResponse {
 
 export interface TodoCategoryResponse {
   id: string;
+  appUserId: string;
   categoryName: string;
   categorySort: number;
   syncDt: string;
@@ -130,6 +131,7 @@ export interface TodoPriorityResponse {
 
 export interface TodoTaskResponse {
   id: string;
+  appUserId: string;
   taskName: string;
   taskSort: number;
   createdDt: string;

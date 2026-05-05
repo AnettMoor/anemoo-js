@@ -75,15 +75,37 @@ router.post(
     }
 
     const passwordHash = await hashPassword(password);
+    const userId = uuidv4();
     userRepo.createUser({
-      id: uuidv4(),
+      id: userId,
       email,
       passwordHash,
       firstName,
       lastName,
     });
 
-    res.status(200).json({ messages: ['User registered successfully.'] });
+    // Issue tokens immediately so the client is logged in after registration
+    const accessToken = signAccessToken({
+      userId,
+      email,
+      firstName,
+      lastName,
+    });
+
+    const refreshToken = generateRefreshToken();
+    rtRepo.createRefreshToken({
+      id: uuidv4(),
+      userId,
+      token: refreshToken,
+      expiresAt: getRefreshTokenExpiry(),
+    });
+
+    res.status(200).json({
+      token: accessToken,
+      refreshToken,
+      firstName,
+      lastName,
+    });
   },
 );
 

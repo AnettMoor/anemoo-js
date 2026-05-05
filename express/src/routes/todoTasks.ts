@@ -14,6 +14,7 @@ router.use(requireAuth);
 function toResponse(row: TodoTaskRow): TodoTaskResponse {
   return {
     id: row.id,
+    appUserId: row.userId,
     taskName: row.taskName,
     taskSort: row.taskSort,
     createdDt: row.createdDt,
@@ -83,6 +84,7 @@ router.post(
 
     res.status(201).json({
       id: data.id,
+      appUserId: req.userId!,
       taskName: data.taskName,
       taskSort: data.taskSort,
       createdDt: data.createdDt,
@@ -142,6 +144,7 @@ router.put(
 
     res.json({
       id,
+      appUserId: req.userId!,
       taskName: data.taskName,
       taskSort: data.taskSort,
       createdDt: data.createdDt,

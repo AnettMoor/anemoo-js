@@ -14,6 +14,7 @@ router.use(requireAuth);
 function toResponse(row: TodoCategoryRow): TodoCategoryResponse {
   return {
     id: row.id,
+    appUserId: row.userId,
     categoryName: row.categoryName,
     categorySort: row.categorySort,
     syncDt: row.syncDt,
@@ -65,6 +66,7 @@ router.post(
 
     res.status(201).json({
       id,
+      appUserId: req.userId!,
       categoryName: body.categoryName,
       categorySort: body.categorySort ?? 0,
       syncDt: now,
@@ -108,6 +110,7 @@ router.put(
 
     res.json({
       id,
+      appUserId: req.userId!,
       categoryName: body.categoryName,
       categorySort: body.categorySort,
       syncDt: now,
