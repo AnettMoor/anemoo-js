@@ -8,3 +8,4 @@ deploy:
     - docker compose -p javascript up --build --remove-orphans --detach
     - (cd Vue1 && docker compose -p vue1 up --build --remove-orphans --detach)
     - (cd React1 && docker compose -p react1 up --build --remove-orphans --detach)
+    - (cd express && docker compose -p express up --build --remove-orphans --detach)

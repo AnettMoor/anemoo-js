@@ -1,0 +1,19 @@
+services:
+  express:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    ports:
+      - "89:89"
+    volumes:
+      - express-data:/app/data
+    environment:
+      - PORT=89
+      - JWT_SECRET=${JWT_SECRET:-change-me-to-a-random-secret-at-least-32-chars}
+      - JWT_EXPIRES_IN=${JWT_EXPIRES_IN:-15m}
+      - REFRESH_TOKEN_EXPIRES_IN_DAYS=${REFRESH_TOKEN_EXPIRES_IN_DAYS:-7}
+      - DB_PATH=/app/data/app.db
+    restart: unless-stopped
+
+volumes:
+  express-data:
