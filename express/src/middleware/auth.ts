@@ -1,33 +1,22 @@
-import type { Request, Response, NextFunction } from 'express';
+import { Request, Response, NextFunction } from 'express';
 import { verifyAccessToken } from '../auth/jwt.js';
 
-/**
- * Middleware: require a valid JWT Bearer token on the request.
- *
- * On success, sets `req.userId` and `req.jwtPayload`.
- * On failure, responds with 401.
- */
-export function requireAuth(
-  req: Request,
-  res: Response,
-  next: NextFunction,
-): void {
+// Lecture pattern: authenticate middleware
+export function authenticate(req: Request, res: Response, next: NextFunction): void {
   const header = req.headers.authorization;
 
   if (!header || !header.startsWith('Bearer ')) {
-    res.status(401).json({ messages: ['Missing or invalid Authorization header.'] });
+    res.status(401).json({ error: 'Authorization header required' });
     return;
   }
 
-  const token = header.slice(7); // strip "Bearer "
-  const payload = verifyAccessToken(token);
+  const token = header.slice(7); // Remove "Bearer "
 
-  if (!payload) {
-    res.status(401).json({ messages: ['Token is invalid or expired.'] });
-    return;
+  try {
+    const payload = verifyAccessToken(token);
+    req.user = { userId: payload.userId, email: payload.email };
+    next();
+  } catch {
+    res.status(401).json({ error: 'Invalid or expired token' });
   }
-
-  req.userId = payload.userId;
-  req.jwtPayload = payload;
-  next();
 }

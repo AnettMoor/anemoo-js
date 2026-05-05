@@ -14,10 +14,10 @@ export function errorHandler(
 
   if (err instanceof SyntaxError && 'body' in err) {
     // Malformed JSON in request body
-    res.status(400).json({ messages: ['Invalid JSON in request body.'] });
+    res.status(400).json({ error: 'Invalid JSON in request body' });
     return;
   }
 
   // Never leak internal error details to the client
-  res.status(500).json({ messages: ['Internal server error'] });
+  res.status(500).json({ error: 'Internal server error' });
 }

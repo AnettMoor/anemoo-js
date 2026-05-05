@@ -1,4 +1,59 @@
 // ============================================================
+// Task & Category domain types (lecture-aligned)
+// ============================================================
+
+export type TaskStatus = 'todo' | 'in_progress' | 'done';
+export type TaskPriority = 'low' | 'medium' | 'high';
+
+export interface ITask {
+  id: string;
+  title: string;
+  description: string;
+  status: TaskStatus;
+  priority: TaskPriority;
+  dueDate: string | null;
+  categoryId: string | null;
+  userId: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface ICreateTaskDTO {
+  title: string;
+  description?: string;
+  status?: TaskStatus;
+  priority?: TaskPriority;
+  dueDate?: string | null;
+  categoryId?: string | null;
+}
+
+// PUT requires all fields — full replacement semantics
+export interface IUpdateTaskDTO {
+  title: string;
+  description: string;
+  status: TaskStatus;
+  priority: TaskPriority;
+  dueDate: string | null;
+  categoryId: string | null;
+}
+
+export interface ICategory {
+  id: string;
+  name: string;
+  userId: string;
+  createdAt: string;
+}
+
+export interface IUser {
+  id: string;
+  email: string;
+  passwordHash: string;
+  firstName: string;
+  lastName: string;
+  createdAt: string;
+}
+
+// ============================================================
 // Auth DTOs
 // ============================================================
 
@@ -14,35 +69,18 @@ export interface LoginDto {
   password: string;
 }
 
-export interface RefreshTokenDto {
-  jwt: string;
-  refreshToken: string;
-}
-
-export interface JwtResponse {
-  token: string;
-  refreshToken: string;
-  firstName: string;
-  lastName: string;
-}
-
-export interface MessageResponse {
-  messages: string[];
-}
-
 // ============================================================
 // JWT payload stored inside the access token
+// (Fix #19: only userId + email, no firstName/lastName)
 // ============================================================
 
 export interface JwtPayload {
   userId: string;
   email: string;
-  firstName: string;
-  lastName: string;
 }
 
 // ============================================================
-// Database row types  (PostgreSQL returns native booleans)
+// Database row types (PostgreSQL)
 // ============================================================
 
 export interface UserRow {
@@ -62,6 +100,7 @@ export interface RefreshTokenRow {
   createdAt: string;
 }
 
+// Extra resources (not in lecture, kept for additional functionality)
 export interface ListItemRow {
   id: string;
   apiKey: string;
@@ -69,13 +108,10 @@ export interface ListItemRow {
   completed: boolean;
 }
 
-export interface TodoCategoryRow {
+export interface ListItemResponse {
   id: string;
-  userId: string;
-  categoryName: string;
-  categorySort: number;
-  syncDt: string;
-  tag: string;
+  description: string;
+  completed: boolean;
 }
 
 export interface TodoPriorityRow {
@@ -83,39 +119,6 @@ export interface TodoPriorityRow {
   userId: string;
   priorityName: string;
   prioritySort: number;
-  syncDt: string;
-  tag: string;
-}
-
-export interface TodoTaskRow {
-  id: string;
-  userId: string;
-  taskName: string;
-  taskSort: number;
-  createdDt: string;
-  dueDt: string | null;
-  isCompleted: boolean;
-  isArchived: boolean;
-  todoCategoryId: string | null;
-  todoPriorityId: string | null;
-  syncDt: string;
-}
-
-// ============================================================
-// API response shapes  (what the client sees)
-// ============================================================
-
-export interface ListItemResponse {
-  id: string;
-  description: string;
-  completed: boolean;
-}
-
-export interface TodoCategoryResponse {
-  id: string;
-  appUserId: string;
-  categoryName: string;
-  categorySort: number;
   syncDt: string;
   tag: string;
 }
@@ -129,29 +132,14 @@ export interface TodoPriorityResponse {
   tag: string;
 }
 
-export interface TodoTaskResponse {
-  id: string;
-  appUserId: string;
-  taskName: string;
-  taskSort: number;
-  createdDt: string;
-  dueDt: string | null;
-  isCompleted: boolean;
-  isArchived: boolean;
-  todoCategoryId: string;
-  todoPriorityId: string;
-  syncDt: string;
-}
-
 // ============================================================
-// Express augmentation – attach userId to Request
+// Express augmentation – attach user to Request (lecture pattern)
 // ============================================================
 
 declare global {
   namespace Express {
     interface Request {
-      userId?: string;
-      jwtPayload?: JwtPayload;
+      user?: { userId: string; email: string };
     }
   }
 }

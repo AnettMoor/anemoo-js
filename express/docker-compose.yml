@@ -1,62 +1,15 @@
 services:
-  # ── PostgreSQL database ──
-  postgres:
-    image: postgres:16-alpine
+  api:
+    build: .
+    ports:
+      - "3000:3000"
     environment:
-      POSTGRES_USER: postgres
-      POSTGRES_PASSWORD: postgres
-      POSTGRES_DB: todo_app
+      - PORT=3000
+      - JWT_SECRET=${JWT_SECRET}
+      - DB_PATH=/data/task-api.db
+      - CORS_ORIGIN=http://localhost:5173
     volumes:
-      - pg-data:/var/lib/postgresql/data
-    ports:
-      - "5432:5432"
-    healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U postgres"]
-      interval: 5s
-      timeout: 3s
-      retries: 5
-
-  # ── Express API (port 89) — single database for both frontends ──
-  express-api:
-    build:
-      context: .
-      dockerfile: Dockerfile
-    ports:
-      - "89:89"
-    environment:
-      PORT: 89
-      DATABASE_URL: postgresql://postgres:postgres@postgres:5432/todo_app
-      JWT_SECRET: ${JWT_SECRET:?JWT_SECRET must be set in .env or environment}
-      JWT_EXPIRES_IN: ${JWT_EXPIRES_IN:-15m}
-      REFRESH_TOKEN_EXPIRES_IN_DAYS: ${REFRESH_TOKEN_EXPIRES_IN_DAYS:-7}
-    depends_on:
-      postgres:
-        condition: service_healthy
-    restart: unless-stopped
-
-  # ── Vue frontend (port 90) — nginx proxies /api → express-api:89 ──
-  # anett-moor-vueexpress.proxy.itcollege.ee → 192.168.181.135:90
-  vue-frontend:
-    build:
-      context: ..
-      dockerfile: express/Dockerfile.vue
-    ports:
-      - "90:80"
-    depends_on:
-      - express-api
-    restart: unless-stopped
-
-  # ── React frontend (port 91) — nginx proxies /api → express-api:89 ──
-  # anett-moor-reactexpress.proxy.itcollege.ee → 192.168.181.135:91
-  react-frontend:
-    build:
-      context: ..
-      dockerfile: express/Dockerfile.react
-    ports:
-      - "91:80"
-    depends_on:
-      - express-api
-    restart: unless-stopped
+      - dbdata:/data
 
 volumes:
-  pg-data:
+  dbdata:

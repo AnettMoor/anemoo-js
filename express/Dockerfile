@@ -1,29 +1,19 @@
-# ── Build stage ──────────────────────────────────────────────
-FROM node:20-alpine AS build
-
+# Stage 1: Build
+FROM node:22-alpine AS build
 WORKDIR /app
-
 COPY package*.json ./
 RUN npm ci
-
-COPY . .
+COPY tsconfig.json ./
+COPY src ./src
 RUN npm run build
 
-# ── Production stage ─────────────────────────────────────────
-FROM node:20-alpine AS production
-
+# Stage 2: Run
+FROM node:22-alpine
 WORKDIR /app
-
-ENV NODE_ENV=production
-ENV PORT=89
-
 COPY package*.json ./
 RUN npm ci --omit=dev
-
-# Copy compiled JS + non-TS assets (schema.sql) from build stage
 COPY --from=build /app/dist ./dist
-COPY --from=build /app/src/db/schema.sql ./dist/db/schema.sql
-
-EXPOSE 89
-
+COPY src/db/migrations ./dist/db/migrations
+COPY public ./public
+EXPOSE 3000
 CMD ["node", "dist/index.js"]

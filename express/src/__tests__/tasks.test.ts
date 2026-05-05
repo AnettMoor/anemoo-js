@@ -1,225 +1,143 @@
-import { describe, it, expect, beforeEach } from 'vitest';
+// src/__tests__/tasks.test.ts — lecture-aligned integration test
+import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import request from 'supertest';
-import { createApp } from '../app.js';
-import { getPool } from '../db/database.js';
+import fs from 'fs';
 
-const app = createApp();
+// Configure env BEFORE importing app modules.
+const TEST_DB = 'test-task-api.db';
+process.env.DB_PATH = TEST_DB;
+process.env.JWT_SECRET = 'test-secret-key-at-least-32-chars-long';
 
-let token: string;
+const { default: app } = await import('../app.js');
+const { initializeDatabase, closeDb } = await import('../db/database.js');
 
-const validUser = {
-  email: 'task-user@example.com',
-  password: 'Test123!',
-  firstName: 'Task',
-  lastName: 'User',
-};
+let jwt: string;
 
-beforeEach(async () => {
-  const pool = getPool();
-  await pool.query('DELETE FROM todo_tasks');
-  await pool.query('DELETE FROM todo_categories');
-  await pool.query('DELETE FROM todo_priorities');
-  await pool.query('DELETE FROM refresh_tokens');
-  await pool.query('DELETE FROM users');
+beforeAll(async () => {
+  initializeDatabase();
 
-  const reg = await request(app)
-    .post('/api/v1/Account/Register')
-    .send(validUser);
-  token = reg.body.token;
+  const res = await request(app)
+    .post('/api/v1/account/register')
+    .send({ email: 'test@test.com', password: 'password123', firstName: 'Test', lastName: 'User' });
+
+  jwt = res.body.jwt;
 });
 
-function auth() {
-  return { Authorization: `Bearer ${token}` };
-}
+afterAll(() => {
+  closeDb();
 
-describe('POST /api/v1/TodoTasks', () => {
-  it('should create a task', async () => {
-    const res = await request(app)
-      .post('/api/v1/TodoTasks')
-      .set(auth())
-      .send({ taskName: 'My Task' });
-
-    expect(res.status).toBe(201);
-    expect(res.body.taskName).toBe('My Task');
-    expect(res.body.isCompleted).toBe(false);
-    expect(res.body.isArchived).toBe(false);
-    expect(res.body).toHaveProperty('id');
-    expect(res.body).toHaveProperty('appUserId');
-  });
+  // Clean up test database
+  if (fs.existsSync(TEST_DB)) fs.unlinkSync(TEST_DB);
+  if (fs.existsSync(`${TEST_DB}-wal`)) fs.unlinkSync(`${TEST_DB}-wal`);
+  if (fs.existsSync(`${TEST_DB}-shm`)) fs.unlinkSync(`${TEST_DB}-shm`);
 });
 
-describe('GET /api/v1/TodoTasks', () => {
-  it('should return all tasks for user', async () => {
-    await request(app)
-      .post('/api/v1/TodoTasks')
-      .set(auth())
-      .send({ taskName: 'Task 1' });
-    await request(app)
-      .post('/api/v1/TodoTasks')
-      .set(auth())
-      .send({ taskName: 'Task 2' });
-
-    const res = await request(app)
-      .get('/api/v1/TodoTasks')
-      .set(auth());
-
-    expect(res.status).toBe(200);
-    expect(res.body).toHaveLength(2);
-  });
-});
-
-describe('GET /api/v1/TodoTasks/:id', () => {
-  it('should return a specific task', async () => {
-    const created = await request(app)
-      .post('/api/v1/TodoTasks')
-      .set(auth())
-      .send({ taskName: 'Find me' });
-
-    const res = await request(app)
-      .get(`/api/v1/TodoTasks/${created.body.id}`)
-      .set(auth());
-
-    expect(res.status).toBe(200);
-    expect(res.body.taskName).toBe('Find me');
+describe('Tasks API', () => {
+  it('returns 401 without auth header', async () => {
+    const res = await request(app).get('/api/v1/tasks');
+    expect(res.status).toBe(401);
   });
 
-  it('should return 404 for non-existent task', async () => {
-    const res = await request(app)
-      .get('/api/v1/TodoTasks/00000000-0000-0000-0000-000000000000')
-      .set(auth());
+  it('creates and retrieves a task', async () => {
+    const createRes = await request(app)
+      .post('/api/v1/tasks')
+      .set('Authorization', `Bearer ${jwt}`)
+      .send({ title: 'Test task' });
 
-    expect(res.status).toBe(404);
-  });
-});
+    expect(createRes.status).toBe(201);
+    expect(createRes.body.title).toBe('Test task');
+    expect(createRes.body.id).toBeDefined();
+    expect(createRes.body.status).toBe('todo');
+    expect(createRes.body.priority).toBe('medium');
 
-describe('PUT /api/v1/TodoTasks/:id', () => {
-  it('should fully replace a task (all fields required)', async () => {
-    const created = await request(app)
-      .post('/api/v1/TodoTasks')
-      .set(auth())
-      .send({ taskName: 'Original' });
+    const getRes = await request(app)
+      .get(`/api/v1/tasks/${createRes.body.id}`)
+      .set('Authorization', `Bearer ${jwt}`);
 
-    const res = await request(app)
-      .put(`/api/v1/TodoTasks/${created.body.id}`)
-      .set(auth())
-      .send({
-        id: created.body.id,
-        taskName: 'Updated',
-        taskSort: 5,
-        createdDt: created.body.createdDt,
-        isCompleted: true,
-        isArchived: false,
-      });
-
-    expect(res.status).toBe(200);
-    expect(res.body.taskName).toBe('Updated');
-    expect(res.body.isCompleted).toBe(true);
-    expect(res.body.taskSort).toBe(5);
+    expect(getRes.status).toBe(200);
+    expect(getRes.body.title).toBe('Test task');
   });
 
-  it('should require isCompleted and isArchived (full replacement)', async () => {
-    const created = await request(app)
-      .post('/api/v1/TodoTasks')
-      .set(auth())
-      .send({ taskName: 'Test' });
-
+  it('validates create task requires title', async () => {
     const res = await request(app)
-      .put(`/api/v1/TodoTasks/${created.body.id}`)
-      .set(auth())
-      .send({
-        id: created.body.id,
-        taskName: 'Updated',
-        taskSort: 0,
-        // missing createdDt, isCompleted, isArchived
-      });
+      .post('/api/v1/tasks')
+      .set('Authorization', `Bearer ${jwt}`)
+      .send({});
 
     expect(res.status).toBe(400);
+    expect(res.body.errors).toBeDefined();
   });
 
-  it('should reject body id mismatch', async () => {
+  it('PUT replaces a task (all fields required)', async () => {
     const created = await request(app)
-      .post('/api/v1/TodoTasks')
-      .set(auth())
-      .send({ taskName: 'Test' });
+      .post('/api/v1/tasks')
+      .set('Authorization', `Bearer ${jwt}`)
+      .send({ title: 'Original' });
 
     const res = await request(app)
-      .put(`/api/v1/TodoTasks/${created.body.id}`)
-      .set(auth())
+      .put(`/api/v1/tasks/${created.body.id}`)
+      .set('Authorization', `Bearer ${jwt}`)
       .send({
-        id: '00000000-0000-0000-0000-000000000000',
-        taskName: 'Updated',
-        taskSort: 0,
-        createdDt: new Date().toISOString(),
-        isCompleted: false,
-        isArchived: false,
+        title: 'Updated',
+        description: 'new desc',
+        status: 'in_progress',
+        priority: 'high',
+        dueDate: null,
+        categoryId: null,
       });
+
+    expect(res.status).toBe(200);
+    expect(res.body.title).toBe('Updated');
+    expect(res.body.status).toBe('in_progress');
+  });
+
+  it('PUT returns 400 when fields missing', async () => {
+    const created = await request(app)
+      .post('/api/v1/tasks')
+      .set('Authorization', `Bearer ${jwt}`)
+      .send({ title: 'Test' });
+
+    const res = await request(app)
+      .put(`/api/v1/tasks/${created.body.id}`)
+      .set('Authorization', `Bearer ${jwt}`)
+      .send({ title: 'Only title' });
 
     expect(res.status).toBe(400);
-    expect(res.body.messages).toContain('URL id and body id must match.');
+    expect(res.body.errors).toBeDefined();
   });
 
-  it('should return 404 for non-existent task', async () => {
-    const fakeId = '00000000-0000-0000-0000-000000000000';
-    const res = await request(app)
-      .put(`/api/v1/TodoTasks/${fakeId}`)
-      .set(auth())
-      .send({
-        id: fakeId,
-        taskName: 'Ghost',
-        taskSort: 0,
-        createdDt: new Date().toISOString(),
-        isCompleted: false,
-        isArchived: false,
-      });
-
-    expect(res.status).toBe(404);
-  });
-});
-
-describe('DELETE /api/v1/TodoTasks/:id', () => {
-  it('should delete a task', async () => {
+  it('PATCH partially updates a task', async () => {
     const created = await request(app)
-      .post('/api/v1/TodoTasks')
-      .set(auth())
-      .send({ taskName: 'Delete me' });
+      .post('/api/v1/tasks')
+      .set('Authorization', `Bearer ${jwt}`)
+      .send({ title: 'Original' });
 
     const res = await request(app)
-      .delete(`/api/v1/TodoTasks/${created.body.id}`)
-      .set(auth());
+      .patch(`/api/v1/tasks/${created.body.id}`)
+      .set('Authorization', `Bearer ${jwt}`)
+      .send({ status: 'done' });
+
+    expect(res.status).toBe(200);
+    expect(res.body.status).toBe('done');
+    expect(res.body.title).toBe('Original'); // unchanged
+  });
+
+  it('deletes a task', async () => {
+    const created = await request(app)
+      .post('/api/v1/tasks')
+      .set('Authorization', `Bearer ${jwt}`)
+      .send({ title: 'Delete me' });
+
+    const res = await request(app)
+      .delete(`/api/v1/tasks/${created.body.id}`)
+      .set('Authorization', `Bearer ${jwt}`);
 
     expect(res.status).toBe(204);
   });
 
-  it('should return 404 for non-existent', async () => {
-    const res = await request(app)
-      .delete('/api/v1/TodoTasks/00000000-0000-0000-0000-000000000000')
-      .set(auth());
-
+  it('returns 404 for unknown endpoint', async () => {
+    const res = await request(app).get('/api/v1/nonexistent');
     expect(res.status).toBe(404);
-  });
-});
-
-describe('User isolation for tasks', () => {
-  it('should not see another user\'s tasks', async () => {
-    await request(app)
-      .post('/api/v1/TodoTasks')
-      .set(auth())
-      .send({ taskName: 'User A task' });
-
-    const regB = await request(app)
-      .post('/api/v1/Account/Register')
-      .send({
-        email: 'taskb@example.com',
-        password: 'Test123!',
-        firstName: 'B',
-        lastName: 'User',
-      });
-
-    const res = await request(app)
-      .get('/api/v1/TodoTasks')
-      .set({ Authorization: `Bearer ${regB.body.token}` });
-
-    expect(res.status).toBe(200);
-    expect(res.body).toHaveLength(0);
+    expect(res.body.error).toBeDefined();
   });
 });

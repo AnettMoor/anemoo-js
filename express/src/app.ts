@@ -1,60 +1,47 @@
+// src/app.ts — lecture-aligned final version
 import express from 'express';
-import path from 'node:path';
 import cors from 'cors';
-
+import tasksRouter from './routes/tasks.js';
+import categoriesRouter from './routes/categories.js';
+import accountRouter from './routes/account.js';
+import { authenticate } from './middleware/auth.js';
 import { errorHandler } from './middleware/errorHandler.js';
-import accountRoutes from './routes/account.js';
-import listItemRoutes from './routes/listItems.js';
-import todoCategoryRoutes from './routes/todoCategories.js';
-import todoPriorityRoutes from './routes/todoPriorities.js';
-import todoTaskRoutes from './routes/todoTasks.js';
 
-/**
- * @param frontendDir  Absolute or relative path to a built SPA directory.
- *                     When provided, Express will serve the static assets
- *                     and fall back to index.html for client-side routes.
- */
-export function createApp(frontendDir?: string): express.Express {
-  const app = express();
+const app = express();
 
-  // ── Global middleware ──────────────────────────────────────────────
-  app.use(cors());
-  app.use(express.json());
-
-  // ── Health check ───────────────────────────────────────────────────
-  app.get('/api/health', (_req, res) => {
-    res.json({ status: 'ok' });
+// Fix #13: Logging middleware — runs for every request (lecture pattern)
+app.use((req, res, next) => {
+  const start = Date.now();
+  res.on('finish', () => {
+    const ms = Date.now() - start;
+    console.log(`${req.method} ${req.url} ${res.statusCode} ${ms}ms`);
   });
+  next();
+});
 
-  // ── API v1 routes ──────────────────────────────────────────────────
-  const v1 = '/api/v1';
+// Fix #15: express.json with 1mb limit (lecture pattern)
+app.use(express.json({ limit: '1mb' }));
 
-  // Account (public)
-  app.use(`${v1}/Account`, accountRoutes);
+// Fix #14: CORS with origin and credentials (lecture pattern)
+app.use(cors({
+  origin: process.env.CORS_ORIGIN?.split(',') || ['http://localhost:5173'],
+  credentials: true,
+}));
 
-  // ListItems (apiKey-scoped, no JWT)
-  app.use(`${v1}/ListItems`, listItemRoutes);
+app.use(express.static('public'));
 
-  // Todo resources (JWT-protected)
-  app.use(`${v1}/TodoCategories`, todoCategoryRoutes);
-  app.use(`${v1}/TodoPriorities`, todoPriorityRoutes);
-  app.use(`${v1}/TodoTasks`, todoTaskRoutes);
+// Public routes (Fix #8: lowercase paths)
+app.use('/api/v1/account', accountRouter);
 
-  // ── Serve frontend SPA (when FRONTEND_DIR is set) ──────────────────
-  if (frontendDir) {
-    const absDir = path.resolve(frontendDir);
-    // Serve static assets (JS, CSS, images, etc.)
-    // `extensions` lets /login resolve to login.html (Next.js static export)
-    app.use(express.static(absDir, { extensions: ['html'] }));
-    // SPA fallback — any GET that didn't match an API route or static
-    // file is served index.html so the client-side router can handle it.
-    app.get('/{*splat}', (_req, res) => {
-      res.sendFile(path.join(absDir, 'index.html'));
-    });
-  }
+// Protected routes (Fix #8: lowercase paths)
+app.use('/api/v1/tasks', authenticate, tasksRouter);
+app.use('/api/v1/categories', authenticate, categoriesRouter);
 
-  // ── Global error handler (must be last) ────────────────────────────
-  app.use(errorHandler);
+// Fix #16: JSON 404 for unmatched API routes (before error handler)
+app.use('/api', (req, res) => {
+  res.status(404).json({ error: 'Endpoint not found' });
+});
 
-  return app;
-}
+app.use(errorHandler);
+
+export default app;

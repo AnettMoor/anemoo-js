@@ -1,42 +1,56 @@
-import pg from 'pg';
-import fs from 'node:fs';
-import path from 'node:path';
-import { fileURLToPath } from 'node:url';
+// src/db/database.ts — lecture-aligned SQLite with better-sqlite3
+import Database from 'better-sqlite3';
+import path from 'path';
+import fs from 'fs';
 
-const __dirname = path.dirname(fileURLToPath(import.meta.url));
+// Lazy initialization — the DB opens when getDb() is first called, not at import time.
+// This lets tests set process.env.DB_PATH before the connection opens.
+let db: Database.Database | null = null;
 
-let pool: pg.Pool;
-
-/**
- * Initialise PostgreSQL connection pool and run schema.
- * Must be called once at startup before any repository is used.
- */
-export async function initDb(): Promise<void> {
-  if (pool) return;
-
-  pool = new pg.Pool({
-    connectionString: process.env.DATABASE_URL,
-  });
-
-  // Run schema to ensure tables exist
-  const schema = fs.readFileSync(path.join(__dirname, 'schema.sql'), 'utf-8');
-  await pool.query(schema);
+export function getDb(): Database.Database {
+  if (!db) {
+    const dbPath = process.env.DB_PATH || 'task-api.db';
+    db = new Database(dbPath);
+    db.pragma('journal_mode = WAL');
+    db.pragma('foreign_keys = ON');
+  }
+  return db;
 }
 
-/**
- * Return the singleton Pool instance.
- * Throws if initDb() has not been called.
- */
-export function getPool(): pg.Pool {
-  if (!pool) throw new Error('Database not initialised. Call initDb() first.');
-  return pool;
+export function closeDb(): void {
+  if (db) {
+    db.close();
+    db = null;
+  }
 }
 
-/**
- * Gracefully close the pool (for shutdown / test teardown).
- */
-export async function closeDb(): Promise<void> {
-  if (pool) {
-    await pool.end();
+export function initializeDatabase(): void {
+  const database = getDb();
+  const migrationsDir = path.join(import.meta.dirname, 'migrations');
+
+  // Create migrations tracking table
+  database.exec(`
+    CREATE TABLE IF NOT EXISTS migrations (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      name TEXT UNIQUE NOT NULL,
+      applied_at TEXT DEFAULT (datetime('now'))
+    )
+  `);
+
+  // Read and apply pending migrations
+  const applied = database
+    .prepare('SELECT name FROM migrations')
+    .all()
+    .map((row: any) => row.name);
+
+  const files = fs.readdirSync(migrationsDir).filter((f) => f.endsWith('.sql')).sort();
+
+  for (const file of files) {
+    if (applied.includes(file)) continue;
+
+    const sql = fs.readFileSync(path.join(migrationsDir, file), 'utf-8');
+    database.exec(sql);
+    database.prepare('INSERT INTO migrations (name) VALUES (?)').run(file);
+    console.log(`Applied migration: ${file}`);
   }
 }
