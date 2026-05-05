@@ -4,6 +4,9 @@ import cors from 'cors';
 import tasksRouter from './routes/tasks.js';
 import categoriesRouter from './routes/categories.js';
 import accountRouter from './routes/account.js';
+import todoCategoriesRouter from './routes/todoCategories.js';
+import todoTasksRouter from './routes/todoTasks.js';
+import todoPrioritiesRouter from './routes/todoPriorities.js';
 import { authenticate } from './middleware/auth.js';
 import { errorHandler } from './middleware/errorHandler.js';
 
@@ -36,6 +39,11 @@ app.use('/api/v1/account', accountRouter);
 // Protected routes (Fix #8: lowercase paths)
 app.use('/api/v1/tasks', authenticate, tasksRouter);
 app.use('/api/v1/categories', authenticate, categoriesRouter);
+
+// Frontend-compatible routes (PascalCase — used by Vue/React frontends)
+app.use('/api/v1/TodoCategories', authenticate, todoCategoriesRouter);
+app.use('/api/v1/TodoTasks', authenticate, todoTasksRouter);
+app.use('/api/v1/TodoPriorities', authenticate, todoPrioritiesRouter);
 
 // Fix #16: JSON 404 for unmatched API routes (before error handler)
 app.use('/api', (req, res) => {
