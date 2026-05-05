@@ -2,14 +2,35 @@ services:
   api:
     build: .
     ports:
-      - "3000:3000"
+      - "89:89"
     environment:
-      - PORT=3000
+      - PORT=89
       - JWT_SECRET=${JWT_SECRET}
       - DB_PATH=/data/task-api.db
       - CORS_ORIGIN=http://localhost:5173
     volumes:
       - dbdata:/data
+    restart: unless-stopped
+
+  vue-frontend:
+    build:
+      context: ..
+      dockerfile: express/Dockerfile.vue
+    ports:
+      - "90:80"
+    depends_on:
+      - api
+    restart: unless-stopped
+
+  react-frontend:
+    build:
+      context: ..
+      dockerfile: express/Dockerfile.react
+    ports:
+      - "91:80"
+    depends_on:
+      - api
+    restart: unless-stopped
 
 volumes:
   dbdata:
