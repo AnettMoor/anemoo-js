@@ -17,7 +17,8 @@ export function generateTokens(payload: TokenPayload) {
   const accessToken = jwt.sign(payload, JWT_SECRET, { expiresIn: '15m' });
   const refreshToken = uuidv4(); // opaque string, not a JWT
 
-  return { jwt: accessToken, refreshToken };
+  // Field named "token" to match frontend JwtResponse type (not "jwt")
+  return { token: accessToken, refreshToken };
 }
 
 export function verifyAccessToken(token: string): TokenPayload {

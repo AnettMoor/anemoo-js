@@ -20,7 +20,7 @@ beforeAll(async () => {
     .post('/api/v1/account/register')
     .send({ email: 'test@test.com', password: 'password123', firstName: 'Test', lastName: 'User' });
 
-  jwt = res.body.jwt;
+  jwt = res.body.token;
 });
 
 afterAll(() => {

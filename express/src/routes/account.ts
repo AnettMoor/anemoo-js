@@ -38,7 +38,7 @@ router.post('/register', async (req: Request, res: Response) => {
     VALUES (?, ?, ?, ?, ?)
   `).run(id, email, passwordHash, firstName, lastName);
 
-  // Fix #5: generateTokens returns { jwt, refreshToken }
+  // Fix #5: generateTokens returns { token, refreshToken }
   const tokens = generateTokens({ userId: id, email });
   storeRefreshToken(id, tokens.refreshToken);
 
@@ -46,7 +46,7 @@ router.post('/register', async (req: Request, res: Response) => {
   res.status(201).json(tokens);
 });
 
-// POST /api/v1/account/login
+// POST /api/v1/account/login  (also matches /api/v1/Account/Login — Express is case-insensitive)
 router.post('/login', async (req: Request, res: Response) => {
   const { email, password } = req.body;
 
@@ -66,12 +66,18 @@ router.post('/login', async (req: Request, res: Response) => {
   const tokens = generateTokens({ userId: user.id, email: user.email });
   storeRefreshToken(user.id, tokens.refreshToken);
 
-  res.json(tokens);
+  // Return full JwtResponse: { token, refreshToken, firstName, lastName, email }
+  res.json({
+    ...tokens,
+    firstName: user.first_name,
+    lastName: user.last_name,
+    email: user.email,
+  });
 });
 
-// POST /api/v1/account/refresh
+// POST /api/v1/account/refresh  AND  /api/v1/Account/RefreshToken
 // Fix #4: only { refreshToken } in body, no expired JWT needed
-router.post('/refresh', (req: Request, res: Response) => {
+const refreshHandler = (req: Request, res: Response) => {
   const { refreshToken } = req.body;
 
   if (!refreshToken) {
@@ -95,12 +101,20 @@ router.post('/refresh', (req: Request, res: Response) => {
   db.prepare('DELETE FROM refresh_tokens WHERE token = ?').run(refreshToken);
 
   // Issue a new pair
-  const user: any = db.prepare('SELECT id, email FROM users WHERE id = ?').get(stored.user_id);
+  const user: any = db.prepare('SELECT id, email, first_name, last_name FROM users WHERE id = ?').get(stored.user_id);
   const tokens = generateTokens({ userId: user.id, email: user.email });
   storeRefreshToken(user.id, tokens.refreshToken);
 
-  res.json(tokens);
-});
+  // Return full JwtResponse: { token, refreshToken, firstName, lastName, email }
+  res.json({
+    ...tokens,
+    firstName: user.first_name,
+    lastName: user.last_name,
+    email: user.email,
+  });
+};
+router.post('/refresh', refreshHandler);
+router.post('/RefreshToken', refreshHandler); // PascalCase alias used by Vue/React frontends
 
 // POST /api/v1/account/logout — revoke the refresh token
 // Fix #3: no auth required, returns 204 (lecture pattern)
