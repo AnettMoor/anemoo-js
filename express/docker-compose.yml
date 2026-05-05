@@ -1,41 +1,44 @@
 services:
-  # ── Vue + Express (port 90) ──────────────────────────────────────
+  # ── Express API (port 89) — single database for both frontends ──
+  express-api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    ports:
+      - "89:89"
+    volumes:
+      - app-data:/app/data
+    environment:
+      - PORT=89
+      - JWT_SECRET=${JWT_SECRET:-change-me-to-a-random-secret-at-least-32-chars}
+      - JWT_EXPIRES_IN=${JWT_EXPIRES_IN:-15m}
+      - REFRESH_TOKEN_EXPIRES_IN_DAYS=${REFRESH_TOKEN_EXPIRES_IN_DAYS:-7}
+      - DB_PATH=/app/data/app.db
+    restart: unless-stopped
+
+  # ── Vue frontend (port 90) — nginx proxies /api → express-api:89 ──
   # anett-moor-vueexpress.proxy.itcollege.ee → 192.168.181.135:90
-  vue-express:
+  vue-frontend:
     build:
       context: ..
       dockerfile: express/Dockerfile.vue
     ports:
-      - "90:90"
-    volumes:
-      - shared-data:/app/data
-    environment:
-      - PORT=90
-      - FRONTEND_DIR=./public
-      - JWT_SECRET=${JWT_SECRET:-change-me-to-a-random-secret-at-least-32-chars}
-      - JWT_EXPIRES_IN=${JWT_EXPIRES_IN:-15m}
-      - REFRESH_TOKEN_EXPIRES_IN_DAYS=${REFRESH_TOKEN_EXPIRES_IN_DAYS:-7}
-      - DB_PATH=/app/data/app.db
+      - "90:80"
+    depends_on:
+      - express-api
     restart: unless-stopped
 
-  # ── React + Express (port 91) ────────────────────────────────────
+  # ── React frontend (port 91) — nginx proxies /api → express-api:89 ──
   # anett-moor-reactexpress.proxy.itcollege.ee → 192.168.181.135:91
-  react-express:
+  react-frontend:
     build:
       context: ..
       dockerfile: express/Dockerfile.react
     ports:
-      - "91:91"
-    volumes:
-      - shared-data:/app/data
-    environment:
-      - PORT=91
-      - FRONTEND_DIR=./public
-      - JWT_SECRET=${JWT_SECRET:-change-me-to-a-random-secret-at-least-32-chars}
-      - JWT_EXPIRES_IN=${JWT_EXPIRES_IN:-15m}
-      - REFRESH_TOKEN_EXPIRES_IN_DAYS=${REFRESH_TOKEN_EXPIRES_IN_DAYS:-7}
-      - DB_PATH=/app/data/app.db
+      - "91:80"
+    depends_on:
+      - express-api
     restart: unless-stopped
 
 volumes:
-  shared-data:
+  app-data:

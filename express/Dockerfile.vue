@@ -5,38 +5,18 @@ WORKDIR /app
 COPY Vue1/package*.json ./
 RUN npm ci
 COPY Vue1/ .
+
+# Build with empty VITE_API_BASE_URL so API calls use relative /api paths
+# (nginx will proxy them to the Express API service)
+ENV VITE_API_BASE_URL=
 RUN npm run build
 
-# ── Express backend build ─────────────────────────────────────
-FROM node:20-alpine AS express-build
+# ── Production (nginx) ────────────────────────────────────────
+FROM nginx:alpine AS production
 
-WORKDIR /app
-COPY express/package*.json ./
-RUN npm ci
-COPY express/ .
-RUN npm run build
+COPY --from=vue-build /app/dist /usr/share/nginx/html
+COPY express/nginx-vue.conf /etc/nginx/conf.d/default.conf
 
-# ── Production ────────────────────────────────────────────────
-FROM node:20-alpine AS production
+EXPOSE 80
 
-WORKDIR /app
-ENV NODE_ENV=production
-ENV PORT=90
-ENV FRONTEND_DIR=./public
-
-COPY --from=express-build /app/package*.json ./
-RUN npm ci --omit=dev
-
-# Compiled Express JS + non-TS assets (schema.sql)
-COPY --from=express-build /app/dist ./dist
-COPY --from=express-build /app/src/db/schema.sql ./dist/db/schema.sql
-
-# Vue static build output
-COPY --from=vue-build /app/dist ./public
-
-# SQLite data directory
-RUN mkdir -p /app/data
-
-EXPOSE 90
-
-CMD ["node", "dist/index.js"]
+CMD ["nginx", "-g", "daemon off;"]
