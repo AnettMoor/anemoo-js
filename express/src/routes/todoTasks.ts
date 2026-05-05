@@ -1,7 +1,7 @@
 import { Router } from 'express';
 import { v4 as uuidv4 } from 'uuid';
 import { requireAuth } from '../middleware/auth.js';
-import { validateBody, validateIdParam } from '../middleware/validate.js';
+import { validateBody, validateIdParam, isUuid } from '../middleware/validate.js';
 import * as taskRepo from '../db/repositories/todoTaskRepository.js';
 import type { TodoTaskRow, TodoTaskResponse } from '../types/index.js';
 
@@ -62,6 +62,11 @@ router.post(
       todoPriorityId?: string | null;
       syncDt?: string;
     };
+
+    if (body.id !== undefined && !isUuid(body.id)) {
+      res.status(400).json({ messages: ['Field \'id\' must be a valid UUID.'] });
+      return;
+    }
 
     const now = new Date().toISOString();
     const id = body.id ?? uuidv4();

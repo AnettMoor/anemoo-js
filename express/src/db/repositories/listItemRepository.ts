@@ -56,12 +56,9 @@ export async function update(
 }
 
 export async function remove(id: string, apiKey: string): Promise<boolean> {
-  const existing = await findById(id, apiKey);
-  if (!existing) return false;
-
-  await getPool().query(
+  const { rowCount } = await getPool().query(
     'DELETE FROM list_items WHERE id = $1 AND "apiKey" = $2',
     [id, apiKey],
   );
-  return true;
+  return (rowCount ?? 0) > 0;
 }

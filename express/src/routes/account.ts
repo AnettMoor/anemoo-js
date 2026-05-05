@@ -5,14 +5,18 @@ import {
   signAccessToken,
   generateRefreshToken,
   getRefreshTokenExpiry,
-  decodeTokenUnsafe,
+  verifyExpiredToken,
 } from '../auth/jwt.js';
 import { requireAuth } from '../middleware/auth.js';
 import { validateBody } from '../middleware/validate.js';
+import { authRateLimit } from '../middleware/rateLimit.js';
 import * as userRepo from '../db/repositories/userRepository.js';
 import * as rtRepo from '../db/repositories/refreshTokenRepository.js';
 
 const router = Router();
+
+// Apply rate limiting to all auth endpoints
+router.use(authRateLimit);
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -182,7 +186,7 @@ router.post(
     };
 
     // Decode (don't verify) the expired JWT to get userId
-    const payload = decodeTokenUnsafe(expiredJwt);
+    const payload = verifyExpiredToken(expiredJwt);
     if (!payload || !payload.userId) {
       res.status(401).json({ messages: ['Invalid token.'] });
       return;

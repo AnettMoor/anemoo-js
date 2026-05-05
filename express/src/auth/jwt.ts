@@ -37,13 +37,21 @@ export function verifyAccessToken(token: string): JwtPayload | null {
 }
 
 /**
- * Decode a JWT without verifying its signature (for refresh flow where
- * the access token may be expired but we still need the userId).
+ * Verify a JWT's signature but allow expired tokens (for the refresh flow
+ * where the access token may be expired but we still need the userId).
+ * Unlike jwt.decode(), this rejects tokens with an invalid signature.
  */
-export function decodeTokenUnsafe(token: string): JwtPayload | null {
+export function verifyExpiredToken(token: string): JwtPayload | null {
   try {
-    const decoded = jwt.decode(token) as JwtPayload | null;
-    return decoded;
+    const decoded = jwt.verify(token, getSecret(), {
+      ignoreExpiration: true,
+    }) as JwtPayload & jwt.JwtPayload;
+    return {
+      userId: decoded.userId,
+      email: decoded.email,
+      firstName: decoded.firstName,
+      lastName: decoded.lastName,
+    };
   } catch {
     return null;
   }

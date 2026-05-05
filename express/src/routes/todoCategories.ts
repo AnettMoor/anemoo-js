@@ -1,7 +1,7 @@
 import { Router } from 'express';
 import { v4 as uuidv4 } from 'uuid';
 import { requireAuth } from '../middleware/auth.js';
-import { validateBody, validateIdParam } from '../middleware/validate.js';
+import { validateBody, validateIdParam, isUuid } from '../middleware/validate.js';
 import * as catRepo from '../db/repositories/todoCategoryRepository.js';
 import type { TodoCategoryRow, TodoCategoryResponse } from '../types/index.js';
 
@@ -52,6 +52,11 @@ router.post(
       tag?: string;
     };
 
+    if (body.id !== undefined && !isUuid(body.id)) {
+      res.status(400).json({ messages: ['Field \'id\' must be a valid UUID.'] });
+      return;
+    }
+
     const now = new Date().toISOString();
     const id = body.id ?? uuidv4();
 
@@ -83,7 +88,6 @@ router.put(
     { field: 'id', required: true, type: 'string' },
     { field: 'categoryName', required: true, type: 'string' },
     { field: 'categorySort', required: true, type: 'number' },
-    { field: 'syncDt', required: true, type: 'string' },
     { field: 'tag', required: true, type: 'string' },
   ]),
   async (req, res) => {
@@ -103,7 +107,6 @@ router.put(
     const body = req.body as {
       categoryName: string;
       categorySort: number;
-      syncDt: string;
       tag: string;
     };
 

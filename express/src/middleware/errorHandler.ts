@@ -18,8 +18,6 @@ export function errorHandler(
     return;
   }
 
-  const message =
-    err instanceof Error ? err.message : 'Internal server error';
-
-  res.status(500).json({ messages: [message] });
+  // Never leak internal error details to the client
+  res.status(500).json({ messages: ['Internal server error'] });
 }

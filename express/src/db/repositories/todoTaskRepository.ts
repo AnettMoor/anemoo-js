@@ -92,12 +92,9 @@ export async function update(
 }
 
 export async function remove(id: string, userId: string): Promise<boolean> {
-  const existing = await findById(id, userId);
-  if (!existing) return false;
-
-  await getPool().query(
+  const { rowCount } = await getPool().query(
     'DELETE FROM todo_tasks WHERE id = $1 AND "userId" = $2',
     [id, userId],
   );
-  return true;
+  return (rowCount ?? 0) > 0;
 }
