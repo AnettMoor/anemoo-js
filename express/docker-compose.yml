@@ -5,9 +5,9 @@ services:
       - "89:89"
     environment:
       - PORT=89
-      - JWT_SECRET=${JWT_SECRET}
+      - JWT_SECRET=${JWT_SECRET:-jwt-key}
       - DB_PATH=/data/task-api.db
-      - CORS_ORIGIN=http://localhost:5173
+      - CORS_ORIGIN=*
     volumes:
       - dbdata:/data
     restart: unless-stopped
