@@ -1,12 +1,13 @@
-// src/routes/todoTasks.ts — frontend-compatible task CRUD
+// src/routes/todoTasks.ts — frontend-compatible task CRUD using Repository pattern
 // Mounts at /api/v1/TodoTasks (PascalCase paths expected by Vue/React frontends)
-// Translates between Express DB schema and frontend DTO field names
+// Translates between internal ITask and frontend TaskDTO field names
 import { Router, Request, Response } from 'express';
-import { v4 as uuidv4 } from 'uuid';
-import { getDb } from '../db/database.js';
+import { taskRepository } from '../db/taskRepository.js';
+import type { ITask } from '../types/index.js';
 
 const router = Router();
 
+// Frontend DTO shape expected by Vue/React
 interface TaskDTO {
   id: string;
   taskName: string;
@@ -20,39 +21,36 @@ interface TaskDTO {
   syncDt: string;
 }
 
-function mapRow(row: any): TaskDTO {
+// Map internal ITask to frontend DTO
+function toDTO(task: ITask): TaskDTO {
   return {
-    id: row.id,
-    taskName: row.title,
-    taskSort: row.task_sort ?? 0,
-    createdDt: row.created_at,
-    dueDt: row.due_date || null,
-    isCompleted: row.status === 'done',
-    isArchived: row.is_archived === 1,
-    todoCategoryId: row.category_id || null,
-    todoPriorityId: row.todo_priority_id || null,
-    syncDt: row.updated_at,
+    id: task.id,
+    taskName: task.title,
+    taskSort: 0,
+    createdDt: task.createdAt,
+    dueDt: task.dueDate || null,
+    isCompleted: task.status === 'done',
+    isArchived: false,
+    todoCategoryId: task.categoryId || null,
+    todoPriorityId: null,
+    syncDt: task.updatedAt,
   };
 }
 
 // GET /api/v1/TodoTasks
 router.get('/', (req: Request, res: Response) => {
-  const rows = getDb()
-    .prepare('SELECT * FROM tasks WHERE user_id = ? ORDER BY created_at DESC')
-    .all(req.user!.userId);
-  res.json(rows.map(mapRow));
+  const tasks = taskRepository.findAll(req.user!.userId);
+  res.json(tasks.map(toDTO));
 });
 
 // GET /api/v1/TodoTasks/:id
 router.get('/:id', (req: Request, res: Response) => {
-  const row = getDb()
-    .prepare('SELECT * FROM tasks WHERE id = ? AND user_id = ?')
-    .get(req.params.id as string, req.user!.userId);
-  if (!row) {
+  const task = taskRepository.findById(req.params.id as string, req.user!.userId);
+  if (!task) {
     res.status(404).json({ message: 'Task not found' });
     return;
   }
-  res.json(mapRow(row));
+  res.json(toDTO(task));
 });
 
 // POST /api/v1/TodoTasks
@@ -63,29 +61,14 @@ router.post('/', (req: Request, res: Response) => {
     return;
   }
 
-  const id = req.body.id || uuidv4();
-  const now = new Date().toISOString();
-  const status = req.body.isCompleted ? 'done' : 'todo';
+  const task = taskRepository.create({
+    title: taskName.trim(),
+    status: req.body.isCompleted ? 'done' : 'todo',
+    dueDate: req.body.dueDt ?? null,
+    categoryId: req.body.todoCategoryId ?? null,
+  }, req.user!.userId);
 
-  getDb().prepare(`
-    INSERT INTO tasks (id, title, description, status, priority, due_date, category_id, user_id, created_at, updated_at, task_sort, is_archived, todo_priority_id)
-    VALUES (?, ?, '', ?, 'medium', ?, ?, ?, ?, ?, ?, ?, ?)
-  `).run(
-    id,
-    taskName.trim(),
-    status,
-    req.body.dueDt ?? null,
-    req.body.todoCategoryId ?? null,
-    req.user!.userId,
-    req.body.createdDt ?? now,
-    now,
-    req.body.taskSort ?? 0,
-    req.body.isArchived ? 1 : 0,
-    req.body.todoPriorityId ?? null,
-  );
-
-  const row = getDb().prepare('SELECT * FROM tasks WHERE id = ?').get(id);
-  res.status(201).json(mapRow(row));
+  res.status(201).json(toDTO(task));
 });
 
 // PUT /api/v1/TodoTasks/:id
@@ -96,45 +79,24 @@ router.put('/:id', (req: Request, res: Response) => {
     return;
   }
 
-  const existing = getDb()
-    .prepare('SELECT * FROM tasks WHERE id = ? AND user_id = ?')
-    .get(req.params.id as string, req.user!.userId);
-  if (!existing) {
+  const task = taskRepository.partialUpdate(req.params.id as string, {
+    title: taskName.trim(),
+    status: req.body.isCompleted ? 'done' : 'todo',
+    dueDate: req.body.dueDt ?? null,
+    categoryId: req.body.todoCategoryId ?? null,
+  }, req.user!.userId);
+
+  if (!task) {
     res.status(404).json({ message: 'Task not found' });
     return;
   }
-
-  const now = new Date().toISOString();
-  const status = req.body.isCompleted ? 'done' : 'todo';
-
-  getDb().prepare(`
-    UPDATE tasks
-    SET title = ?, status = ?, due_date = ?, category_id = ?, updated_at = ?,
-        task_sort = ?, is_archived = ?, todo_priority_id = ?
-    WHERE id = ? AND user_id = ?
-  `).run(
-    taskName.trim(),
-    status,
-    req.body.dueDt ?? null,
-    req.body.todoCategoryId ?? null,
-    now,
-    req.body.taskSort ?? 0,
-    req.body.isArchived ? 1 : 0,
-    req.body.todoPriorityId ?? null,
-    req.params.id as string,
-    req.user!.userId,
-  );
-
-  const row = getDb().prepare('SELECT * FROM tasks WHERE id = ?').get(req.params.id as string);
-  res.json(mapRow(row));
+  res.json(toDTO(task));
 });
 
 // DELETE /api/v1/TodoTasks/:id
 router.delete('/:id', (req: Request, res: Response) => {
-  const result = getDb()
-    .prepare('DELETE FROM tasks WHERE id = ? AND user_id = ?')
-    .run(req.params.id as string, req.user!.userId);
-  if (result.changes === 0) {
+  const deleted = taskRepository.delete(req.params.id as string, req.user!.userId);
+  if (!deleted) {
     res.status(404).json({ message: 'Task not found' });
     return;
   }
