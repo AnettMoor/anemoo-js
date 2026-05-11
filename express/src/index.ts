@@ -1,4 +1,5 @@
-// src/index.ts — lecture-aligned
+//start the server
+
 import 'dotenv/config'; // side-effect import — must be FIRST
 import app from './app.js';
 import { initializeDatabase } from './db/database.js';

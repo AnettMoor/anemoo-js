@@ -7,6 +7,7 @@ import { getDb } from '../db/database.js';
 
 const router = Router();
 
+//define what the frontend expects
 interface CategoryDTO {
   id: string;
   categoryName: string;
@@ -15,6 +16,7 @@ interface CategoryDTO {
   tag: string;
 }
 
+//translate db row into dto
 function mapRow(row: any): CategoryDTO {
   return {
     id: row.id,
