@@ -100,6 +100,7 @@ class ApiService {
     });
 
     if (response.status === 401 && retryCount === 0 && this.refreshTokenCallback) {
+      //try using refresh token to get new JWT and retry original request once
       const refreshed = await this.refreshTokenCallback();
       if (refreshed) {
         return this.authenticatedFetch<T>(url, options, retryCount + 1);
@@ -122,6 +123,7 @@ class ApiService {
       return undefined as T;
     }
     
+    //parse json
     const contentType = response.headers.get('content-type') ?? '';
     if (contentType.includes('application/json') || contentType.includes('text/plain')) {
       const text = await response.text();

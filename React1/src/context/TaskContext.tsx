@@ -38,8 +38,14 @@ interface TaskContextType {
   initialize: () => Promise<void>;
 }
 
+//create context object-definewhat shape of data can be shared in taskcontect interface
+//no logic, no state, no behavior, blueprint ("data goes here")
 const TaskContext = createContext<TaskContextType | undefined>(undefined);
 
+//MAKE TASK STATE AVAILABLE TO ALL COMPONENTS
+//store state via useState, define crud functions, compute derived values
+//write everything into TaskContext.Provider value prop
+//broadcast via TaskContext.Provider
 export function TaskProvider({ children }: { children: ReactNode }) {
   const [tasks, setTasks] = useState<TodoTask[]>([]);
   const [categories, setCategories] = useState<TodoCategory[]>([]);
@@ -53,6 +59,7 @@ export function TaskProvider({ children }: { children: ReactNode }) {
   const prioritiesRef = useRef(priorities);
   prioritiesRef.current = priorities;
 
+  //useMemo - returns a value that recalculates when dependencies change
   const activeTasks = useMemo(() => tasks.filter(t => !t.isArchived), [tasks]);
   const completedTasks = useMemo(() => tasks.filter(t => t.isCompleted), [tasks]);
   const pendingTasks = useMemo(() => tasks.filter(t => !t.isCompleted), [tasks]);
@@ -78,9 +85,9 @@ export function TaskProvider({ children }: { children: ReactNode }) {
     
     try {
       const created = await api.createTodoTask(task);
-      setTasks(prev => [...prev, created]);
+      setTasks(prev => [...prev, created]); //update local state immediately with new task
       return created;
-    } catch (e) {
+    } catch (e) { //on failure set error msg
       setError(e instanceof Error ? e.message : 'Failed to create task');
       return null;
     } finally {
@@ -135,8 +142,12 @@ export function TaskProvider({ children }: { children: ReactNode }) {
     const toggled = { ...task, isCompleted: !task.isCompleted };
 
     // Optimistic update
+    // ui updates before api call (high freq interaction, low risk failure)
+    //bcs its a fast, frequent, single-boolean, easily-reversable action where percieved responsiveness matters most
+    //flip ui state immediately, then try api call, if it fails, flip back to original state
     setTasks(prev => prev.map(t => t.id === id ? toggled : t));
 
+    //call api to toggle complete status
     try {
       await api.updateTodoTask(id, toggled);
     } catch {
@@ -320,6 +331,7 @@ export function TaskProvider({ children }: { children: ReactNode }) {
     }
   }, []);
 
+  //object containg all state and functuions
   const value = useMemo(() => ({
     tasks,
     categories,
@@ -352,14 +364,17 @@ export function TaskProvider({ children }: { children: ReactNode }) {
     initialize,
   ]);
 
+  //taskprovider writes to taskcontext, broadcast
+  //taskcontext.provider = wrapper around children components, makes value available to all decendants in component tree
   return (
     <TaskContext.Provider value={value}>
-      {children}
+      {children} {/*render children components inside provider so they can access context value */}
     </TaskContext.Provider>
   );
 }
 
 export function useTasks() {
+  //read from nearest taskcontext.provider above
   const context = useContext(TaskContext);
   if (context === undefined) {
     throw new Error('useTasks must be used within a TaskProvider');

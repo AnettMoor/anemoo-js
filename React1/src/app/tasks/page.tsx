@@ -1,22 +1,24 @@
 'use client';
 
 import { useState, useEffect, useMemo, useCallback } from 'react';
-import { useTasks } from '@/context';
+import { useTasks } from '@/context'; //context
 import { useToast } from '@/components/Toast';
 import { useConfirm } from '@/components/ConfirmDialog';
 import type { TodoTask, TodoTaskCreate } from '@/types';
 import '@/app/tasks.css';
 
+//declare and default export the taskspage component
 export default function TasksPage() {
   const {
     tasks, categories, priorities,
     loading, error,
     pendingTasks, completedTasks,
     initialize, createTask, updateTask, deleteTask, toggleTaskComplete,
-  } = useTasks();
+  } = useTasks(); //wire context to get state and functions
   const toast = useToast();
   const confirm = useConfirm();
 
+  // LOCAL STATE DECLARATIONS, initialize as empty strings
   // Search/filter state
   const [searchKeyword, setSearchKeyword] = useState('');
   const [searchCategoryId, setSearchCategoryId] = useState('');
@@ -38,11 +40,13 @@ export default function TasksPage() {
   const [editDueDate, setEditDueDate] = useState('');
   const [editError, setEditError] = useState('');
 
+  //initialization, runs on mount (and when initialize reference changes)
+  //call initialize to fetch tasks, categories and priorities from the backend api
   useEffect(() => {
     initialize();
   }, [initialize]);
 
-  // Pre-select first available category & priority once data loads
+  // auto pre-select first available category & priority once data loads
   useEffect(() => {
     if (categories.length > 0 && !selectedCategoryId) {
       setSelectedCategoryId(categories[0].id);
@@ -50,11 +54,12 @@ export default function TasksPage() {
     if (priorities.length > 0 && !selectedPriorityId) {
       setSelectedPriorityId(priorities[0].id);
     }
+  //rerun when dependencies change
   }, [categories, priorities, selectedCategoryId, selectedPriorityId]);
 
   // ── Create ──────────────────────────────────────────────────
   const handleCreateTask = async () => {
-    setFormError('');
+    setFormError(''); //clear previous error
     if (!newTaskName.trim()) {
       setFormError('Task name is required.');
       return;
@@ -68,6 +73,7 @@ export default function TasksPage() {
       return;
     }
 
+    //build new task object
     const now = new Date().toISOString();
     const task: TodoTaskCreate = {
       id: crypto.randomUUID(),
@@ -82,18 +88,22 @@ export default function TasksPage() {
       syncDt: now,
     };
 
+    //call context which calls api
     const result = await createTask(task);
+    //sucess : clear form, hide it and show toast
     if (result) {
       setNewTaskName('');
       setSelectedDueDate('');
       setShowForm(false);
       toast.show('Task created!', 'success');
+    //error
     } else {
       setFormError(error ?? 'Failed to create task.');
     }
   };
 
   // ── Toggle complete ─────────────────────────────────────────
+  //call context function to toggle complete status, which calls api and updates state
   const handleToggleComplete = async (id: string) => {
     await toggleTaskComplete(id);
   };
@@ -117,6 +127,7 @@ export default function TasksPage() {
   };
 
   // ── Edit ────────────────────────────────────────────────────
+  // populate edit form with task data and show it
   const startEditTask = (task: TodoTask) => {
     setEditingTaskId(task.id);
     setEditTaskName(task.taskName);
@@ -155,6 +166,7 @@ export default function TasksPage() {
     const existing = tasks.find(t => t.id === editingTaskId);
     if (!existing) return;
 
+    //build updated task object with new values, merging edited fields with originals
     const now = new Date().toISOString();
     const task: TodoTaskCreate = {
       id: editingTaskId,
@@ -206,6 +218,8 @@ export default function TasksPage() {
   }, [priorities]);
 
   // ── Filtering ───────────────────────────────────────────────
+  // a memoized computed value that filters tasks based on search keyword, selected category and tag
+  //usememo = recalculate only when dependencies change
   const filteredTasks = useMemo(() => {
     let result = tasks;
 
@@ -226,6 +240,8 @@ export default function TasksPage() {
     return result;
   }, [tasks, searchKeyword, searchCategoryId, searchTag, categories]);
 
+  // collect unique tags from categories for tag filter dropdown
+  // memoize - recalculate only when categories change
   const availableTags = useMemo(() => {
     const tags = new Set<string>();
     categories.forEach(c => { if (c.tag) tags.add(c.tag); });

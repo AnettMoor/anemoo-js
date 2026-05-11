@@ -10,6 +10,8 @@ export default function HomePage() {
   const { isAuthenticated, firstName } = useAuth();
   const { tasks, categories, completedTasks, pendingTasks, initialize } = useTasks();
 
+  //Runs once when the component mounts and again if `isAuthenticated` changes.
+  //This fetches tasks/categories/priorities from the API.
   useEffect(() => {
     if (isAuthenticated) {
       initialize();

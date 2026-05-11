@@ -19,7 +19,7 @@ function isTokenExpired(token: string): boolean {
   }
 }
 
-/** Set a cookie so Next.js middleware can detect authentication */
+/** Set a cookie aka jwt token so Next.js middleware can detect authentication */
 function setCookie(name: string, value: string, days = 7): void {
   const expires = new Date(Date.now() + days * 864e5).toUTCString();
   document.cookie = `${name}=${encodeURIComponent(value)}; expires=${expires}; path=/; SameSite=Lax`;
@@ -86,6 +86,9 @@ interface AuthContextType {
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
+//children needed because authprovider doesnt render its own visible ui
+//its a wrapper component, its job is to provide auth state to the tree below it
+//without children authprovider would have no way to render the page content inside it
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<JwtResponse | null>(null);
   const [loading, setLoading] = useState(false);
@@ -196,6 +199,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       // Token expired — try a silent refresh before giving up
       await refreshToken();
     }
+    // if refreshtoken function reference changes, discard old restoresession and create a new one
   }, [refreshToken]);
 
   // Initialize API service with refresh token callback
@@ -206,7 +210,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   // Restore session on mount
   useEffect(() => {
     restoreSession();
-  }, [restoreSession]);
+    //different reference = create and return new object
+    //restoresession gets a new function reference whenever refreshToken changes, which happens on login/logout
+  }, [restoreSession]); //dependency, "rerun whenever restoreSession gets a new function reference"
 
   const value = useMemo(() => ({
     user,
