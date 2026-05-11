@@ -1,48 +1,6 @@
 // ============================================================
-// Task & Category domain types (lecture-aligned)
+// Domain types
 // ============================================================
-
-export type TaskStatus = 'todo' | 'in_progress' | 'done';
-export type TaskPriority = 'low' | 'medium' | 'high';
-
-export interface ITask {
-  id: string;
-  title: string;
-  description: string;
-  status: TaskStatus;
-  priority: TaskPriority;
-  dueDate: string | null;
-  categoryId: string | null;
-  userId: string;
-  createdAt: string;
-  updatedAt: string;
-}
-
-export interface ICreateTaskDTO {
-  title: string;
-  description?: string;
-  status?: TaskStatus;
-  priority?: TaskPriority;
-  dueDate?: string | null;
-  categoryId?: string | null;
-}
-
-// PUT requires all fields — full replacement semantics
-export interface IUpdateTaskDTO {
-  title: string;
-  description: string;
-  status: TaskStatus;
-  priority: TaskPriority;
-  dueDate: string | null;
-  categoryId: string | null;
-}
-
-export interface ICategory {
-  id: string;
-  name: string;
-  userId: string;
-  createdAt: string;
-}
 
 export interface IUser {
   id: string;

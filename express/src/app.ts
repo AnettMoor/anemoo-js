@@ -2,9 +2,7 @@
 
 import express from 'express';
 import cors from 'cors';
-//import roter instance, each defining a group of related endpoints
-import tasksRouter from './routes/tasks.js';
-import categoriesRouter from './routes/categories.js';
+//import router instances, each defining a group of related endpoints
 import accountRouter from './routes/account.js';
 import todoCategoriesRouter from './routes/todoCategories.js';
 import todoTasksRouter from './routes/todoTasks.js';
@@ -43,13 +41,10 @@ app.use(express.static('public'));
 // routes inside router define relative paths -nt login tuleb POST /api/v1/account/Login
 app.use('/api/v1/account', accountRouter);
 
-// Protected routes
+// Protected routes (PascalCase paths — used by Vue/React frontends)
 //authenticate passed as second argument, authenticate() middleware runs before any route handler in these routers
 //if jwt is invalid or missing, 401 is sent and the router is never reached
-app.use('/api/v1/tasks', authenticate, tasksRouter); //lowercase=for future proper REST API design
-app.use('/api/v1/categories', authenticate, categoriesRouter);
-
-// Frontend-compatible routesapp.use('/api/v1/TodoCategories', authenticate, todoCategoriesRouter);
+app.use('/api/v1/TodoCategories', authenticate, todoCategoriesRouter);
 app.use('/api/v1/TodoTasks', authenticate, todoTasksRouter);
 app.use('/api/v1/TodoPriorities', authenticate, todoPrioritiesRouter);
 
