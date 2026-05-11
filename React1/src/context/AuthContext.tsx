@@ -19,17 +19,6 @@ function isTokenExpired(token: string): boolean {
   }
 }
 
-/** Set a cookie aka jwt token so Next.js middleware can detect authentication */
-function setCookie(name: string, value: string, days = 7): void {
-  const expires = new Date(Date.now() + days * 864e5).toUTCString();
-  document.cookie = `${name}=${encodeURIComponent(value)}; expires=${expires}; path=/; SameSite=Lax`;
-}
-
-/** Remove a cookie */
-function removeCookie(name: string): void {
-  document.cookie = `${name}=; expires=Thu, 01 Jan 1970 00:00:00 GMT; path=/; SameSite=Lax`;
-}
-
 /**
  * Translate technical API error messages into user-friendly messages
  */
@@ -106,7 +95,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     localStorage.removeItem('firstName');
     localStorage.removeItem('lastName');
     localStorage.removeItem('email');
-    removeCookie('jwt_token');
   }, []);
 
   const refreshToken = useCallback(async (): Promise<boolean> => {
@@ -128,7 +116,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       
       localStorage.setItem('jwt_token', response.token);
       localStorage.setItem('refresh_token', response.refreshToken);
-      setCookie('jwt_token', response.token);
       
       return true;
     } catch {
@@ -151,9 +138,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       localStorage.setItem('firstName', response.firstName);
       localStorage.setItem('lastName', response.lastName);
       localStorage.setItem('email', response.email ?? credentials.email);
-      
-      // Set cookie so Next.js middleware can detect authentication
-      setCookie('jwt_token', response.token);
       
       return true;
     } catch (e) {
@@ -194,7 +178,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         lastName: localStorage.getItem('lastName') || '',
         email: localStorage.getItem('email') || '',
       });
-      setCookie('jwt_token', token);
     } else {
       // Token expired — try a silent refresh before giving up
       await refreshToken();
