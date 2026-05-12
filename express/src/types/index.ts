@@ -74,16 +74,6 @@ export interface LoginDto {
 }
 
 // ============================================================
-// JWT payload stored inside the access token
-// (Fix #19: only userId + email, no firstName/lastName)
-// ============================================================
-
-export interface JwtPayload {
-  userId: string;
-  email: string;
-}
-
-// ============================================================
 // Database row types (PostgreSQL)
 // ============================================================
 
