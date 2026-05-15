@@ -25,9 +25,11 @@ app.use((req, res, next) => {
 });
 
 // built in middleware - parse json body into js object, store result in req.body
+//without it, req body is always undefined
 app.use(express.json({ limit: '1mb' }));
 
 // cors middleware - allow cross-origin requests from frontend app running on different port
+//read req.headers.origin - add cors headers to res
 app.use(cors({
   origin: process.env.CORS_ORIGIN?.split(',') || ['http://localhost:5173'],
   credentials: true, //ok to send cookies and auth headers with cross-origin requests
@@ -41,7 +43,7 @@ app.use(express.static('public'));
 // routes inside router define relative paths -nt login tuleb POST /api/v1/account/Login
 app.use('/api/v1/account', accountRouter);
 
-// Protected routes (PascalCase paths — used by Vue/React frontends)
+// Protected routes - autheticate middleware added
 //authenticate passed as second argument, authenticate() middleware runs before any route handler in these routers
 //if jwt is invalid or missing, 401 is sent and the router is never reached
 app.use('/api/v1/TodoCategories', authenticate, todoCategoriesRouter);

@@ -1,6 +1,6 @@
 //start the server
 
-import 'dotenv/config'; // side-effect import — must be FIRST
+import 'dotenv/config';
 import app from './app.js';
 import { initializeDatabase } from './db/database.js';
 

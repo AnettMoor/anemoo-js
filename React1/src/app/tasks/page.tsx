@@ -9,12 +9,13 @@ import '@/app/tasks.css';
 
 //declare and default export the taskspage component
 export default function TasksPage() {
+  //context state
   const {
     tasks, categories, priorities,
     loading, error,
     pendingTasks, completedTasks,
     initialize, createTask, updateTask, deleteTask, toggleTaskComplete,
-  } = useTasks(); //wire context to get state and functions
+  } = useTasks(); //wire context to get state and functions, top lvl of a page
   const toast = useToast();
   const confirm = useConfirm();
 

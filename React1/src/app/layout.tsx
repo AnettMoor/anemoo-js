@@ -5,6 +5,9 @@ import { ConfirmProvider } from '@/components/ConfirmDialog';
 import Header from '@/components/Header';
 import './globals.css';
 
+//server component - metadata + doesnt use ant client features (usestate, useeffect etc)
+//+childern can also be server componets + clients
+
 //server function - something only server component can do
 //defines the shape of the metadata object: browser tab title, SEO
 //a special constant next.js reads to auto inject head tags into the page.
@@ -22,7 +25,7 @@ export default function RootLayout({
   //each provider wraps the app to provide context values to all components in the tree, 
   //allowing them to access auth state, task state, and show toasts or confirm dialogs without prop drilling
   //taskprovider is inside authprovider, bcs task operations need to access auth token
-  //{children} injects current page
+  //{children} injects current page, only dynamic part, rest always wraps everything
   return (
     <html lang="en">
       <body>

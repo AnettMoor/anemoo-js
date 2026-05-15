@@ -40,6 +40,7 @@ interface TaskContextType {
 
 //create context object-definewhat shape of data can be shared in taskcontect interface
 //no logic, no state, no behavior, blueprint ("data goes here")
+//returns an object with two properties: context.provider and context.consumer (usecontext hook)
 const TaskContext = createContext<TaskContextType | undefined>(undefined);
 
 //MAKE TASK STATE AVAILABLE TO ALL COMPONENTS
@@ -77,7 +78,7 @@ export function TaskProvider({ children }: { children: ReactNode }) {
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, []); //run once after mount
 
   const createTask = useCallback(async (task: TodoTaskCreate): Promise<TodoTask | null> => {
     setLoading(true);
@@ -93,7 +94,7 @@ export function TaskProvider({ children }: { children: ReactNode }) {
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, []); //run once after mount
 
   const updateTask = useCallback(async (id: string, task: TodoTaskCreate): Promise<TodoTask | null> => {
     setLoading(true);
@@ -117,7 +118,7 @@ export function TaskProvider({ children }: { children: ReactNode }) {
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, []); //run once after mount
 
   const deleteTask = useCallback(async (id: string): Promise<boolean> => {
     setLoading(true);
@@ -133,7 +134,7 @@ export function TaskProvider({ children }: { children: ReactNode }) {
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, []); //run once after mount
 
   const toggleTaskComplete = useCallback(async (id: string): Promise<void> => {
     const task = tasksRef.current.find(t => t.id === id);
@@ -154,7 +155,7 @@ export function TaskProvider({ children }: { children: ReactNode }) {
       // Revert on failure
       setTasks(prev => prev.map(t => t.id === id ? task : t));
     }
-  }, []);
+  }, []); //run once after mount
 
   // Category Actions
   const fetchCategories = useCallback(async (): Promise<void> => {
@@ -169,7 +170,7 @@ export function TaskProvider({ children }: { children: ReactNode }) {
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, []); //run once after mount
 
   const createCategory = useCallback(async (category: TodoCategoryCreate): Promise<TodoCategory | null> => {
     setLoading(true);
@@ -185,7 +186,7 @@ export function TaskProvider({ children }: { children: ReactNode }) {
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, []); //run once after mount
 
   const updateCategory = useCallback(async (id: string, category: TodoCategoryEdit): Promise<TodoCategory | null> => {
     setLoading(true);
@@ -225,7 +226,7 @@ export function TaskProvider({ children }: { children: ReactNode }) {
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, []); //run once after mount
 
   // Priority Actions
   const fetchPriorities = useCallback(async (): Promise<void> => {
@@ -240,7 +241,7 @@ export function TaskProvider({ children }: { children: ReactNode }) {
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, []); //run once after mount
 
   const createPriority = useCallback(async (priority: TodoPriorityCreate): Promise<TodoPriority | null> => {
     setLoading(true);
@@ -256,7 +257,7 @@ export function TaskProvider({ children }: { children: ReactNode }) {
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, []); //run once after mount
 
   const updatePriority = useCallback(async (id: string, priority: TodoPriorityCreate): Promise<TodoPriority | null> => {
     setLoading(true);
@@ -293,7 +294,7 @@ export function TaskProvider({ children }: { children: ReactNode }) {
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, []); //run once after mount
 
   const deletePriority = useCallback(async (id: string): Promise<boolean> => {
     setLoading(true);
@@ -309,7 +310,7 @@ export function TaskProvider({ children }: { children: ReactNode }) {
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, []); //run once after mount
 
   // Initialize all data
   const initialize = useCallback(async (): Promise<void> => {
@@ -329,9 +330,10 @@ export function TaskProvider({ children }: { children: ReactNode }) {
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, []); //run once after mount
 
   //object containg all state and functuions
+  //usememo = returns a value that recalculates when dependencies change
   const value = useMemo(() => ({
     tasks,
     categories,
@@ -362,6 +364,7 @@ export function TaskProvider({ children }: { children: ReactNode }) {
     fetchCategories, createCategory, updateCategory, deleteCategory,
     fetchPriorities, createPriority, updatePriority, deletePriority,
     initialize,
+    //rerun when dependencies change, if any of these state or function references change, provide new value to context users
   ]);
 
   //taskprovider writes to taskcontext, broadcast

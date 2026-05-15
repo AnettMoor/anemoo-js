@@ -29,6 +29,8 @@ export default function PrioritiesPage() {
   const [editPriorityTag, setEditPriorityTag] = useState('');
   const [editError, setEditError] = useState('');
 
+  //useffect - perform side side effects from a functional component, runs after render, can run only once or when dependencies change
+  //fetch initial data when component mounts, [] run once after mount
   useEffect(() => {
     initialize();
   }, [initialize]);

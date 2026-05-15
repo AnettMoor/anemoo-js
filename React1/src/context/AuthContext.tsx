@@ -79,6 +79,7 @@ const AuthContext = createContext<AuthContextType | undefined>(undefined);
 //its a wrapper component, its job is to provide auth state to the tree below it
 //without children authprovider would have no way to render the page content inside it
 export function AuthProvider({ children }: { children: ReactNode }) {
+  //top lvl of a component
   const [user, setUser] = useState<JwtResponse | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);

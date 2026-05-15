@@ -30,6 +30,7 @@ function toDTO(category: ICategory): CategoryDTO {
 // GET /api/v1/TodoCategories
 router.get('/', (req: Request, res: Response) => {
   const categories = categoryRepository.findAll(req.user!.userId);
+  //take dto object, serialize it to json, write to response body
   res.json(categories.map(toDTO));
 });
 
