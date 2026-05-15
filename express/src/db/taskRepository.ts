@@ -13,6 +13,7 @@ function mapRow(row: any): ITask {
     priority: row.priority,
     dueDate: row.due_date,
     categoryId: row.category_id,
+    todoPriorityId: row.todo_priority_id ?? null,
     userId: row.user_id,
     createdAt: row.created_at,
     updatedAt: row.updated_at,
@@ -50,8 +51,8 @@ export class TaskRepository {
     const now = new Date().toISOString();
 
     getDb().prepare(`
-      INSERT INTO tasks (id, title, description, status, priority, due_date, category_id, user_id, created_at, updated_at)
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      INSERT INTO tasks (id, title, description, status, priority, due_date, category_id, todo_priority_id, user_id, created_at, updated_at)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
     `).run(
       id,
       dto.title,
@@ -60,6 +61,7 @@ export class TaskRepository {
       dto.priority ?? 'medium',
       dto.dueDate ?? null,
       dto.categoryId ?? null,
+      dto.todoPriorityId ?? null,
       userId,
       now,
       now,
@@ -74,7 +76,7 @@ export class TaskRepository {
 
     getDb().prepare(`
       UPDATE tasks
-      SET title = ?, description = ?, status = ?, priority = ?, due_date = ?, category_id = ?, updated_at = ?
+      SET title = ?, description = ?, status = ?, priority = ?, due_date = ?, category_id = ?, todo_priority_id = ?, updated_at = ?
       WHERE id = ? AND user_id = ?
     `).run(
       dto.title,
@@ -83,6 +85,7 @@ export class TaskRepository {
       dto.priority,
       dto.dueDate,
       dto.categoryId,
+      dto.todoPriorityId,
       new Date().toISOString(),
       id,
       userId,
@@ -102,11 +105,12 @@ export class TaskRepository {
       priority: fields.priority ?? existing.priority,
       dueDate: fields.dueDate !== undefined ? fields.dueDate : existing.dueDate,
       categoryId: fields.categoryId !== undefined ? fields.categoryId : existing.categoryId,
+      todoPriorityId: fields.todoPriorityId !== undefined ? fields.todoPriorityId : existing.todoPriorityId,
     };
 
     getDb().prepare(`
       UPDATE tasks
-      SET title = ?, description = ?, status = ?, priority = ?, due_date = ?, category_id = ?, updated_at = ?
+      SET title = ?, description = ?, status = ?, priority = ?, due_date = ?, category_id = ?, todo_priority_id = ?, updated_at = ?
       WHERE id = ? AND user_id = ?
     `).run(
       merged.title,
@@ -115,6 +119,7 @@ export class TaskRepository {
       merged.priority,
       merged.dueDate,
       merged.categoryId,
+      merged.todoPriorityId,
       new Date().toISOString(),
       id,
       userId,

@@ -13,6 +13,7 @@ export interface ITask {
   priority: TaskPriority;
   dueDate: string | null;
   categoryId: string | null;
+  todoPriorityId: string | null;
   userId: string;
   createdAt: string;
   updatedAt: string;
@@ -25,6 +26,7 @@ export interface ICreateTaskDTO {
   priority?: TaskPriority;
   dueDate?: string | null;
   categoryId?: string | null;
+  todoPriorityId?: string | null;
 }
 
 // PUT requires all fields — full replacement semantics
@@ -35,6 +37,7 @@ export interface IUpdateTaskDTO {
   priority: TaskPriority;
   dueDate: string | null;
   categoryId: string | null;
+  todoPriorityId: string | null;
 }
 
 export interface ICategory {

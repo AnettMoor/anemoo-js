@@ -32,7 +32,7 @@ function toDTO(task: ITask): TaskDTO {
     isCompleted: task.status === 'done',
     isArchived: false,
     todoCategoryId: task.categoryId || null,
-    todoPriorityId: null,
+    todoPriorityId: task.todoPriorityId || null,
     syncDt: task.updatedAt,
   };
 }
@@ -66,6 +66,7 @@ router.post('/', (req: Request, res: Response) => {
     status: req.body.isCompleted ? 'done' : 'todo',
     dueDate: req.body.dueDt ?? null,
     categoryId: req.body.todoCategoryId ?? null,
+    todoPriorityId: req.body.todoPriorityId ?? null,
   }, req.user!.userId);
 
   res.status(201).json(toDTO(task));
@@ -84,6 +85,7 @@ router.put('/:id', (req: Request, res: Response) => {
     status: req.body.isCompleted ? 'done' : 'todo',
     dueDate: req.body.dueDt ?? null,
     categoryId: req.body.todoCategoryId ?? null,
+    todoPriorityId: req.body.todoPriorityId ?? null,
   }, req.user!.userId);
 
   if (!task) {
